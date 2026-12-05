@@ -295,3 +295,6 @@ Git y bitácora revisados. Fijar el lienzo claro incluso con preferencia oscura 
 ## BLB sin ticketería y modelo de producción · 2026-12-05
 Git y bitácora revisados. Retirar recursos de tickets, integrar el modelo congelado del repo en SageMaker, validar, y publicar código en GitHub por autorización expresa. Insumos privados fuera de Git y sin envíos a Kaggle.
 - Validado el paquete CloudFormation con cfn-lint, build React, aforo manual y flujo de ML con 68.248 filas sintéticas y el candidato congelado activo. Se agregó validación y despliegue condicionado a OIDC en GitHub Actions. Los cinco archivos oficiales quedan pendientes en el S3 privado.
+
+## Guía de redeploy y carga privada · 2026-12-05
+Git y bitácora revisados. Consolidar en README_EC2.md los pasos para actualizar un stack existente, subir los cinco insumos a S3, ejecutar y verificar SageMaker y publicar el agregado.
