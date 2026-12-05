@@ -1,0 +1,69 @@
+name: Publicar BLB en Amplify
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: blb-amplify-main
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      AMPLIFY_APP_ID: d3h9c297ghvmyw
+      BLB_URL: https://main.d3h9c297ghvmyw.amplifyapp.com
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+      - run: npm --prefix infra/dashboard ci
+      - run: npm --prefix infra/dashboard run build
+      - name: Preparar paquete público
+        working-directory: infra/dashboard/dist
+        run: |
+          mkdir -p demo/sagemaker
+          for file in resumen.json demanda-por-sede.csv; do
+            curl --fail --silent --show-error --retry 3 "$BLB_URL/demo/sagemaker/$file" -o "demo/sagemaker/$file"
+          done
+          jq -ne --arg sha "$GITHUB_SHA" '{commit: $sha}' > version.json
+          zip -qr "$RUNNER_TEMP/blb-amplify.zip" .
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
+        with:
+          role-to-assume: arn:aws:iam::811776156524:role/BLB-GitHub-AmplifyDeploy
+          aws-region: us-east-1
+          allowed-account-ids: '811776156524'
+      - name: Publicar y verificar la revisión
+        run: |
+          deployment=$(aws amplify create-deployment --app-id "$AMPLIFY_APP_ID" --branch-name main)
+          job=$(jq -er '.jobId' <<< "$deployment")
+          curl --fail --silent --show-error --retry 3 --upload-file "$RUNNER_TEMP/blb-amplify.zip" "$(jq -er '.zipUploadUrl' <<< "$deployment")"
+          aws amplify start-deployment --app-id "$AMPLIFY_APP_ID" --branch-name main --job-id "$job" >/dev/null
+          for attempt in {1..60}; do
+            status=$(aws amplify get-job --app-id "$AMPLIFY_APP_ID" --branch-name main --job-id "$job" --query job.summary.status --output text)
+            case "$status" in
+              SUCCEED) break ;;
+              FAILED|CANCELLED) exit 1 ;;
+            esac
+            sleep 10
+          done
+          test "$status" = SUCCEED
+          for attempt in {1..12}; do
+            if curl -fsS "$BLB_URL/version.json" | jq -e --arg sha "$GITHUB_SHA" '.commit == $sha' >/dev/null; then
+              printf '[BLB publicado](%s)\n' "$BLB_URL" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
