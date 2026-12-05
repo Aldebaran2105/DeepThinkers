@@ -17,6 +17,14 @@ export type CreditPrediction = {
   capacity_gap_visits?: number | null; commercial_priority?: string | null;
 };
 export type Profile = { full_name: string; email: string; role: string };
+type SensorReading = { observed_at: string; synthetic: boolean };
+export type BranchOperations = {
+  branch_id: string;
+  yolo: (SensorReading & { people_count: number | null }) | null;
+  wavetec: (SensorReading & { waiting_tickets: number | null; average_wait_seconds: number | null }) | null;
+  kalman: (SensorReading & { estimated_people: number | null; warmup: boolean; health: string | null }) | null;
+  pilot: { assets: [] } | null;
+};
 export type PredictionStatus = { status: string; verification?: string; reason?: string;
   last_success_at?: string; next_refresh_at?: string; refresh?: string };
 export type Opportunity = { available: boolean; status: string; prediction_month?: string; branches: CreditPrediction[] };

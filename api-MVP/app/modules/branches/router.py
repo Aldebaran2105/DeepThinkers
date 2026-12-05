@@ -4,8 +4,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.dependencies import current_user
 from app.database.postgres import get_db
+from app.modules.branches.operations import BranchOperations, read_operations
 from app.modules.models import Branch, BranchStatus, TelemetryEvent, User
 
 router = APIRouter(prefix="/branches", tags=["branches"])
@@ -43,6 +45,15 @@ def get_status(branch_id: UUID, _: User = Depends(current_user), db: Session = D
             "staff_present": row.staff_present if row else None,
             "updated_at": row.updated_at.isoformat() if row else None,
             "source": row.data_source if row else "unavailable"}
+
+
+@router.get("/{branch_id}/operations")
+def get_operations(branch_id: UUID, _: User = Depends(current_user),
+                   db: Session = Depends(get_db)) -> BranchOperations:
+    branch = db.get(Branch, branch_id)
+    if not branch:
+        raise HTTPException(404, "Branch not found")
+    return read_operations(db, branch, settings.blb_pilot_branch_code)
 
 
 @router.get("/{branch_id}/telemetry")

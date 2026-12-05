@@ -148,16 +148,23 @@ button:disabled { opacity: .42; cursor: not-allowed; }
 .signal-projection { --signal-border: #B45309; --signal-ink: #92400E; --signal-bg: #FFFBEB; }
 .signal-balanced { --signal-border: #047857; --signal-ink: #065F46; --signal-bg: #ECFDF5; }
 .signal-missing { --signal-border: #64748B; --signal-ink: #334155; --signal-bg: #F1F5F9; }
-.branch-circle { position: relative; width: 134px; height: 134px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 4px; padding: 10px; color: #0F2742; background: var(--signal-bg); border: 3px solid var(--signal-border); border-radius: 50%; box-shadow: 0 3px 12px #0F27420C; cursor: grab; }
+.graph-app { --utilization-low: #F0FDF4; --utilization-high: #8BD3A5; }
+.branch-circle { position: relative; width: 134px; height: 134px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 3px; padding: 10px; color: #0F2742; background: #F1F5F9; border: 3px solid var(--signal-border, #64748B); border-radius: 50%; box-shadow: 0 3px 12px #0F27420C; cursor: grab; }
+.branch-circle.has-utilization { background: var(--utilization-low); background: color-mix(in srgb, var(--utilization-high) var(--utilization), var(--utilization-low)); border-color: var(--signal-border, #047857); }
 .react-flow__node.dragging .branch-circle { cursor: grabbing; }
-.branch-circle svg { color: var(--signal-ink); flex: none; }
+.branch-circle svg { color: var(--signal-ink, #334155); flex: none; }
 .branch-circle strong { font-size: .85rem; overflow-wrap: anywhere; line-height: 1.15; }
-.branch-circle > span { font-size: .72rem; color: #475569; }
+.branch-circle > span { font-size: .72rem; line-height: 1.15; color: #334155; }
+.branch-circle > .node-projection { border-radius: 4px; padding: 1px 4px; background: #FFFBEB; color: #92400E; font-size: .66rem; font-weight: 750; }
 .react-flow__node.selected .branch-circle,.react-flow__node:hover .branch-circle { box-shadow: 0 0 0 4px #2563EB29; }
 .react-flow__node:focus-visible .branch-circle { outline: 2px solid #1D4ED8; outline-offset: 3px; }
-.graph-signal-legend { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.graph-signal-legend { max-inline-size: 47ch; margin-block-start: 8px; }
+.graph-utilization-scale { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: .75rem; }
+.graph-utilization-scale i { width: 70px; height: 11px; border: 1px solid #047857; border-radius: 4px; background: linear-gradient(90deg, var(--utilization-low), var(--utilization-high)); }
+.graph-signal-legend ul { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 5px 0 0; padding: 0; list-style: none; }
 .graph-signal-legend li { display: flex; align-items: center; gap: 5px; padding: 3px 6px; border-radius: 5px; background: var(--signal-bg); color: var(--signal-ink); font-size: .7rem; font-weight: 750; }
-.graph-signal-legend i { width: 8px; height: 8px; border-radius: 50%; background: var(--signal-border); }
+.graph-signal-legend li i { width: 8px; height: 8px; border-radius: 50%; background: var(--signal-border); }
+.graph-signal-legend .signal-attention i { background: transparent; border: 2px solid var(--signal-border); }
 .graph-alerts { position: fixed; z-index: 3; right: 22px; bottom: 76px; width: max-content; max-width: calc(100% - 44px); background: #fff; border: 1px solid #CBD5E1; border-radius: 9px; box-shadow: 0 5px 20px #0F274214; }
 .graph-alerts summary { padding: 10px 12px; cursor: pointer; font-size: .85rem; font-weight: 800; }
 .graph-alerts summary svg { display: inline-block; vertical-align: text-bottom; margin-inline: 4px; }

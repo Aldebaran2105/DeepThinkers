@@ -10,6 +10,10 @@
 - Certificado TLS público Let’s Encrypt con SAN IP. Los certificados IP usan perfil short-lived y vencen en ~160 horas; Certbot snap instala el timer de renovación. Nginx usa `/etc/letsencrypt/live/54.91.251.46/`; deploy hook recarga Nginx al renovar. `certbot renew --dry-run` pasó el 2026-12-05. La IP debe permanecer igual para el certificado y renovación HTTP-01.
 - CORS está configurado como `*` sin credenciales cross-origin. Auth sigue habilitada y endpoints protegidos requieren bearer JWT. Refresh/logout por cookie rechazan wildcard; configurar los origins exactos antes de usar sesión cookie desde navegador.
 
+### Sede piloto visual
+
+`BLB_PILOT_BRANCH_CODE` acepta un único código exacto del catálogo de `GET /api/v1/branches`. En blanco deja el panel visual deshabilitado. Las lecturas operativas agregadas están disponibles en todas las sedes con telemetría; el piloto no altera el simulador ni publica imágenes. No incluir capturas de clientes en el repositorio o en el hosting sin aprobación.
+
 ## Acceso público temporal
 
 - API base: `https://54.91.251.46/api/v1`

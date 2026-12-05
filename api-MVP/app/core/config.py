@@ -40,6 +40,7 @@ class Settings(BaseSettings):
     sagemaker_results_timeout_seconds: float = Field(default=5, gt=0, le=30)
     sagemaker_results_attempts: int = Field(default=3, ge=1, le=5)
     wavetec_mode: str = "mock"
+    blb_pilot_branch_code: str = ""
 
     @field_validator("sagemaker_results_json_url", "sagemaker_results_csv_url")
     @classmethod

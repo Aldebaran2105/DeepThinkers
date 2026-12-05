@@ -1,28 +1,31 @@
 import { Activity, BarChart3, Bell, Building2, ChevronDown, Network, RefreshCw, UsersRound } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { Background, BaseEdge, Controls, Handle, Position, ReactFlow, useInternalNode, useNodesState, type Edge, type EdgeProps, type Node, type NodeProps } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, type Simulation, type SimulationLinkDatum, type SimulationNodeDatum } from 'd3-force';
 import { ApiError, errorMessage, loadNetwork, login, type NetworkData } from './api';
 import type { Access } from './Operations';
-import { BranchDetails, NetworkSummary, count, hasSimulatedSignals, isSynthetic, occupancyRate, type BranchView } from './NetworkViews';
+import { BranchDetails, NetworkSummary, count, hasSimulatedSignals, isSynthetic, type BranchView } from './NetworkViews';
 import { branchSignals, signalLabels } from './branchSignals';
 
 type BranchNode = Node<{ branch: BranchView; signals: ReturnType<typeof branchSignals> }, 'branch'>;
 type Body = SimulationNodeDatum & { id: string; anchor: BranchNode['position'] };
 type Link = SimulationLinkDatum<Body>;
 const nodeDiameter = 134;
+const missingUtilizationLabel = 'Sin dato de utilización';
 const positions = [{ x: 360, y: 235 }, { x: 100, y: 100 }, { x: 625, y: 83 },
   { x: 681, y: 345 }, { x: 397, y: 483 }, { x: 91, y: 390 },
   { x: -94, y: 236 }, { x: 363, y: -32 }, { x: 865, y: 205 }, { x: 628, y: 549 }];
 
-function BranchCircle({ data: { branch, signals } }: NodeProps<BranchNode>) {
-  const rate = occupancyRate(branch);
-  return <div className={`branch-circle signal-${signals.marker}`}>
+function BranchCircle({ data: { branch, signals: { load, alert, projection } } }: NodeProps<BranchNode>) {
+  return <div className={`branch-circle${load ? ' has-utilization' : ''}${alert ? ' signal-attention' : ''}`}
+    style={load ? { '--utilization': `${load.fillPercent}%` } as CSSProperties : undefined}>
     <Handle type="target" position={Position.Left} isConnectable={false} />
     <Building2 size={21} aria-hidden="true" /><strong>{branch.name}</strong>
-    <span>{rate == null ? 'Sin aforo' : `${count(rate)}% de aforo`}</span>
-    <span className="node-status">{signalLabels[signals.marker]}{hasSimulatedSignals(branch) && <><br />Datos simulados</>}</span>
+    <span>{load?.label ?? missingUtilizationLabel}</span>
+    {alert && <span className="node-status">{signalLabels.attention}</span>}
+    {projection && <span className="node-projection">{projection.label}</span>}
+    {hasSimulatedSignals(branch) && <span>Datos simulados</span>}
     {branch.credit && <span title={`Proyección histórica ${branch.credit.prediction_month}`}>{count(branch.credit.total_estimado)} créditos est.</span>}
     <Handle type="source" position={Position.Right} isConnectable={false} />
   </div>;
@@ -65,7 +68,12 @@ function buildMap(data: NetworkData) {
       : { x: index % columns * 205, y: Math.floor(index / columns) * 195 };
     const signals = branchSignals(branch);
     return { id: node.id, type: 'branch', position, data: { branch, signals },
-      ariaLabel: `${branch.name}: ${signalLabels[signals.marker]}${hasSimulatedSignals(branch) ? ', incluye datos simulados' : ''}. Ver detalle`,
+      ariaLabel: `${branch.name}: ${[
+        signals.load?.label ?? missingUtilizationLabel,
+        signals.alert && signalLabels.attention,
+        signals.projection?.label,
+        hasSimulatedSignals(branch) && 'incluye datos simulados',
+      ].filter(Boolean).join(', ')}. Ver detalle`,
     };
   });
   const nodeIds = new Set(nodes.map(node => node.id));
@@ -100,9 +108,9 @@ function GraphAlerts({ nodes, inactive, openBranch }: {
           <p>{reasons.join(' ')}</p><p><strong>Qué hacer:</strong> {action}</p>
         </li>)}
       </ul>}
-      {projections.length > 0 && <><h2>Brechas proyectadas</h2><ul>
-        {projections.map(({ branch, reason, action }) => <li className="signal-projection" key={branch.id}>
-          <button type="button" className="text-btn" aria-label={`Ver detalle de ${branch.name}: ${signalLabels.projection}`}
+      {projections.length > 0 && <><h2>Proyecciones históricas</h2><ul>
+        {projections.map(({ branch, label, reason, action }) => <li className="signal-projection" key={branch.id}>
+          <button type="button" className="text-btn" aria-label={`Ver detalle de ${branch.name}: ${label}`}
             onClick={event => openBranch(branch, event.currentTarget)}>{branch.name}</button>
           <p>{reason}</p><p><strong>Qué hacer:</strong> {action}</p>
         </li>)}
@@ -195,11 +203,18 @@ function NetworkMap({ data, reload, access }: { data: NetworkData; reload: () =>
       {map.proposals > 0 && <p>{map.proposals} propuestas simuladas, no ejecutadas (líneas moradas)</p>}
       {!nodes.length && <p>No hay sedes en el mapa. Consulta el directorio en Resumen.</p>}
       {failed > 0 && <p role="status">No se pudo consultar el estado de {failed} {failed === 1 ? 'sede' : 'sedes'}.</p>}
-      <ul className="graph-signal-legend" aria-label="Leyenda del semáforo de sedes">
-        {Object.entries(signalLabels).map(([key, label]) => <li key={key} className={`signal-${key}`}>
-          <i aria-hidden="true" />{label}{key === 'projection' && ' (histórica)'}
-        </li>)}
-      </ul>
+      <div className="graph-signal-legend" role="group" aria-label="Leyenda de utilización y alertas">
+        <div className="graph-utilization-scale">
+          <strong>Utilización operativa</strong>
+          <span>0%</span><i aria-hidden="true" /><span>100%</span>
+        </div>
+        <p>Verde más intenso = mayor utilización, no mayor riesgo. Si falta la tasa de la API, se muestra la ocupación física respecto al aforo.</p>
+        <ul role="list">
+          <li className="signal-attention"><i aria-hidden="true" />Borde rojo: alerta actual</li>
+          <li className="signal-missing"><i aria-hidden="true" />Gris: {missingUtilizationLabel.toLowerCase()}</li>
+          <li className="signal-projection"><i aria-hidden="true" />Ámbar: proyección histórica</li>
+        </ul>
+      </div>
     </div>
     <GraphAlerts nodes={map.nodes} inactive={open} openBranch={openBranch} />
     <div className="graph-tools" inert={open}>
@@ -229,7 +244,7 @@ function Welcome({ children }: { children: ReactNode }) {
       <div className="welcome-copy">
         <span className="welcome-eyebrow"><Network size={17} aria-hidden="true" /> Operaciones comerciales</span>
         <h1 id="welcome-title">Red de sedes</h1>
-        <p>Explora cómo se distribuyen la demanda de crédito, la capacidad y los recursos entre las sedes de un banco.</p>
+        <p>Consulta la utilización operativa de cada sede y sus alertas actuales. Explora por separado la proyección histórica de demanda de crédito para planificar recursos.</p>
         {children}
         <a className="welcome-link" href="#quienes-somos">Quiénes somos <ChevronDown size={17} aria-hidden="true" /></a>
       </div>

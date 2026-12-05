@@ -10,12 +10,21 @@ export const signalLabels = {
 const number = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 });
 const percent = new Intl.NumberFormat('es-PE', { style: 'percent', maximumFractionDigits: 2 });
 const known = (value: number | null | undefined): value is number => value != null && Number.isFinite(value);
+const nonnegative = (value: number | null | undefined): value is number => known(value) && value >= 0;
 
 export function branchSignals({ reading, statusFailed, capacity, operation, credit }: BranchView) {
   const status = statusFailed ? null : reading;
   const reasons: string[] = [];
   const occupied = status?.physical_occupancy;
   const utilization = operation?.utilization;
+  const hasApiRate = nonnegative(utilization);
+  const rate = hasApiRate ? utilization
+    : nonnegative(occupied) && known(capacity) && capacity > 0 ? occupied / capacity : null;
+  // Limit only the color scale: the label still shows actual utilization above 100%.
+  const load = nonnegative(rate) ? {
+    fillPercent: Math.min(rate, 1) * 100,
+    label: `${percent.format(rate)} ${hasApiRate ? 'de utilización' : 'de aforo'}`,
+  } : null;
   if (status?.status === 'saturated') reasons.push('La API reporta la sede saturada.');
   if (known(occupied) && known(capacity) && capacity >= 0 && occupied > capacity) {
     reasons.push(`Ocupación física: ${number.format(occupied)} personas para un aforo de ${number.format(capacity)}.`);
@@ -45,11 +54,11 @@ export function branchSignals({ reading, statusFailed, capacity, operation, cred
   const highPriority = operation?.commercial_priority === 'high' || credit?.commercial_priority === 'high';
   const positiveGap = known(gap) && gap > 0;
   const projection = positiveGap || highPriority ? {
+    label: positiveGap ? 'Brecha histórica' : 'Prioridad histórica',
     reason: `${positiveGap ? `Brecha estimada de ${number.format(gap)} visitas` : 'Prioridad comercial alta'}. Escenario histórico${credit?.prediction_month ? ` (${credit.prediction_month})` : ''}, no una alerta actual.`,
     action: 'Revisa los supuestos de demanda y capacidad comercial antes de usar la proyección para planificar turnos.',
   } : null;
 
   const current: Exclude<keyof typeof signalLabels, 'projection'> = alert ? 'attention' : status?.status === 'available' ? 'balanced' : 'missing';
-  const marker: keyof typeof signalLabels = current === 'attention' ? current : projection ? 'projection' : current;
-  return { current, marker, alert, projection };
+  return { load, current, alert, projection };
 }

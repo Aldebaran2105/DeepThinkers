@@ -1,5 +1,9 @@
 # Bitácora DeepThinkers
 
+## Presentación predictiva y operativa BLB · 2026-12-05
+Solicitud autorizada: separar ambos horizontes en el dashboard, añadir gradiente continuo al grafo y exponer procedencia agregada en la API sin cambiar los motores. Validar y publicar en `main`; el usuario se ocupa de Amplify. Inicio en `37dc736`. No hay imágenes anotadas aprobadas ni sede piloto confirmada; no publicar capturas ni simular detecciones.
+Resultado: presentaciones azul/esmeralda, gradiente continuo, y lecturas agregadas con procedencia y fecha. API redesplegada en la EC2 existente (SSM `9c57d93d-afa7-4985-bde1-6ceddc362852`), sin migración ni cambios en el simulador; smoke HTTPS autenticado consultó las 14 sedes, con lecturas de las tres fuentes en 10 y piloto sin habilitar. 67 pruebas backend, 9 del gradiente y build frontend aprobados. No se ejecutó un despliegue manual de Amplify.
+
 ## Dashboard BLB sin datos ficticios en el frontend · 2026-12-05
 Ampliación solicitada: delegar el semáforo de sedes y las alertas accionables del grafo, utilizando únicamente señales actuales y de escenario de la API. Base `651b3e4` en `main`.
 Semáforo entregado: verde balanceado según estado disponible, rojo atención actual, ámbar brecha histórica proyectada y gris sin datos operativos. La lista indica causa y acción y enlaza al detalle. Build y 13 casos de señales validados; sin cambios de backend.

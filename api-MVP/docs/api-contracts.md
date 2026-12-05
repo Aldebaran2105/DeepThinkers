@@ -40,6 +40,7 @@ Base pública temporal hackathon: `https://54.91.251.46/api/v1`; Swagger `https:
 | GET | `/branches` | JWT | Lista `{id,code,name,address,region_id,capacity,opportunity_score,source}` |
 | GET | `/branches/{id}` | JWT | Agencia o 404 |
 | GET | `/branches/{id}/status` | JWT | Estado y medidas crudas físicas, Wavetec, personal; nullable si ausente |
+| GET | `/branches/{id}/operations` | JWT | Últimas lecturas agregadas YOLO (`people_count`), Wavetec (`waiting_tickets`, `average_wait_seconds`) y Kalman (`estimated_people`, `warmup`, `health`), cada una con `observed_at` y `synthetic`. Sin lectura se devuelve `null`. Sólo la sede configurada con `BLB_PILOT_BRANCH_CODE` tiene `pilot: {"assets": []}`; el resto devuelve `pilot: null`. No entrega imágenes ni coordenadas de detección. |
 | GET | `/branches/{id}/telemetry?limit=100` | JWT | Eventos descendentes, límite 1–500, timestamp, payload, calidad, simulated |
 | GET | `/graph` | JWT | `{nodes,edges}` React Flow; edges `CAN_SUPPORT` describen posibilidad, no traslado ejecutado. Aristas `recommendation` separan propuestas sintéticas, incluyen costo/impacto, estado y aprobación humana requerida. Fallback SQL cuando Neo4j no está disponible. |
 | GET | `/dashboard/summary` | JWT | Campos legacy y agregados: `physical_occupancy_people`, `pending_tickets`, `average_wait_seconds`, `available_advisors`, `sensor_health`, `active_recommendations`; cada métrica identifica procedencia. Oportunidad de crédito real no disponible. |
