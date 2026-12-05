@@ -274,3 +274,6 @@ Inicio en main (6878edf), Git limpio y bitácora revisada. Nueva interfaz Vite, 
 
 ## Marca y contexto de BLB · 2026-12-05
 Git y bitácora revisados. Actualizar marca visible y documentar reto, producto y arquitectura, conservando identificadores de infraestructura y resultados previos.
+
+## Guía de despliegue Cloud9 Ubuntu 22.04 · 2026-12-05
+Git y bitácora revisados. Documentar clonación desde GitHub, preparación en la EC2, identidad AWS, despliegue y verificación, sin escrituras en AWS ni push.
