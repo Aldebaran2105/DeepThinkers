@@ -12,11 +12,11 @@ def worlds():
     yield 'orthogonal_source_mix', n+d, p+d, np.array([.28, .14]), .28
     outlier = np.array([[0., 0.], [0., 0.], [.6, 0.]])
     yield 'corrupted_negative_source', outlier, p, np.array([.28, 0.]), .28
-    # Same observable moments with either (1-.25)*(.20)+.25 or (1-.40)*0+.40.
+
     aliased = np.array([[0., 0.], [.2, 0.], [.1, 0.]])
     yield 'alias_low_prevalence', aliased, p, np.array([.4, 0.]), .25
     yield 'alias_high_prevalence', aliased, p, np.array([.4, 0.]), .40
-    # A target-only negative shift parallel to separation is invisible to the residual.
+
     yield 'unseen_parallel_drift', n, p, np.array([.352, 0.]), .28
 
 

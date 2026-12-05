@@ -58,7 +58,7 @@ def evaluate_fold(fit, val, features, cfg, extended):
         ref_p = predict(model, vocab, 'logistic', inputs(ref, features), CATS)
         val_p = predict(model, vocab, 'logistic', inputs(val, features), CATS)
         record('E008_reference_PCC', val_p)
-        # Same scoring model for reference and validation. No validation labels used in fitting.
+
         from scipy.special import expit, logit
         from scipy.optimize import brentq
         score = lambda v: logit(np.clip(v, 1e-12, 1 - 1e-12))
@@ -130,7 +130,7 @@ def main():
         summary[name] = dict(mean=float(np.mean(values)), worst=max(values),
                              J=float(np.mean(values) + cfg['beta'] * max(values)))
     eligible = {n for n in summary if n.startswith(('E000', 'E001', 'E002', 'E003', 'E004', 'E016'))}
-    # Freeze selection to this set; exploratory ablations, CC and oracles are ineligible.
+
     selected = min(eligible, key=lambda n: (summary[n]['J'], n)) if args.stage == 'dev' else (
         selection['selected'] if args.stage == 'confirm' else None)
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()

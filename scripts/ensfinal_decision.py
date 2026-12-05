@@ -78,7 +78,7 @@ def risk_table(n, totals, sizes, allocation):
 def robust_risk(loss, radius):
     if radius is None:
         return loss.max(axis=-1)
-    # Four models: box-simplex optimum moves r/m from both smallest to both largest risks.
+
     assert loss.shape[-1] == 4 and 0 <= radius <= 1
     s = np.sort(loss, axis=-1)
     return ((1 - radius) * s[..., :2].sum(axis=-1) + (1 + radius) * s[..., 2:].sum(axis=-1)) / 4

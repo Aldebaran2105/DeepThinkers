@@ -142,7 +142,7 @@ def slope_endpoint(r, q):
     curvature = np.diff(d, n=2)
     valid = d[1:-1] < .05
     score = np.where(valid, curvature, -np.inf)
-    if score.max() < 1e-10:  # identical / flat, no interior elbow
+    if score.max() < 1e-10:
         return endpoint(r, q, 0.), 'flat_or_no_valid_peak'
     return float(grid[1:-1][np.argmax(score)]), 'max_slope'
 
@@ -155,9 +155,9 @@ def audit_channel(ref, u, u_fit, u_fold, seed):
     rs, us = cv_scores(ref, u, u_fit, u_fold, seed)
     x, r, q, bandwidth = densities(rs, us[u_fit])
     slope, flag = slope_endpoint(r, q)
-    # Use only the non-negligible reference or target density grid for interpolation.
-    # At truly empty KDE cells the ratio is undefined; target scores outside the
-    # fit-subsample grid use the boundary ratio and are counted separately.
+
+
+
     support = r + q > 1e-12
     ratio = r[support] / np.maximum(q[support], 1e-12)
     posterior = np.clip(slope * np.interp(us, x[support], ratio), 0, 1)
@@ -190,16 +190,16 @@ def controls():
         assert all(endpoint(p, q, d) <= endpoint(p, q, e) for d, e in zip(DELTAS, DELTAS[1:]))
         assert combine_intervals([lo, 0], [hi, 1]) == (lo, hi)
         if name == 'overlap':
-            # Two distinct prevalences produce identical U with the same positive
-            # density when the unspecified negative residual is allowed to vary.
+
+
             for a in (.23, .40):
                 residual = (q - a * p) / (1 - a)
                 assert np.min(residual) >= 0
                 np.testing.assert_allclose(a*p + (1-a)*residual, q)
         out.append(dict(case=name, lo=lo, hi=hi, discrepancy=max(lo-hi, 0), passed=True))
 
-    # Continuous separable population with irrelevant noise; exercises actual
-    # domain fits, independent reference polarity, KDE, and OOF scoring end to end.
+
+
     rng = np.random.default_rng(SEED)
     p = rng.normal([3, 0], [.3, 1.], (2500, 2))
     n = rng.normal([-3, 0], [.3, 1.], (2500, 2))
@@ -241,7 +241,7 @@ def predict(u, sources, anchor):
                                   gap=max(0., lo-hi), contains_anchor=lo <= anchor <= hi))
 
     p, n = [np.mean(v, axis=0) for v in (positive, negative)]
-    micro = (p+n)/2  # heuristic score, no claim of calibrated class posterior
+    micro = (p+n)/2
     slope_intervals = [r for r in interval_rows if r['source'] != 'intersection' and r['estimator'] == 'max_slope']
     lo = float(np.median([r['lo'] for r in slope_intervals]))
     hi = float(np.median([r['hi'] for r in slope_intervals]))
@@ -328,8 +328,8 @@ def run(out):
         start = perf_counter()
         key = dict(protocol=proto,month=month)
         anchor = float(baseline.loc[(proto,month),'rate'])
-        # Isolate labels: use source Y only to select historical P or N references;
-        # target Y is sliced for evaluation strictly after every prediction is fixed.
+
+
         sources = []
         for source in np.unique(period[i]):
             ix = np.flatnonzero(i & (period == source))

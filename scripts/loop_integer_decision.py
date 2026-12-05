@@ -59,8 +59,8 @@ def run(out):
             before_stop()
             tr,va=df.loc[i],df.loc[j]; y=va[Y].to_numpy(); X=va.drop(columns=Y)
             b=fit(tr,fields,v7,views['views'],ebm,fr['seed']); bank,_=infer(b,X,screen); p=bank['ebm_cap']
-            # Stress cases are fixed; 128 paired partitions for the observed case and
-            # the archived 20-lot partition seeds for the oracle and stress.
+
+
             cases=[('observed',p,y),('oracle',reconcile(p,y.mean(),1),y)]
             for n,f,q,_,_ in stress_cases(va,y,bank['v7'],fields,fr['seed']):
                 if n in ('low_demand','shock_intercept'):cases.append((n,p,q))

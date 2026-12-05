@@ -38,7 +38,7 @@ def mixture_screen(train, val, design, x, xv, g, y, cfg, seed):
         rff = RBFSampler(gamma=.5/len(cols), n_components=cfg['rff_components'], random_state=seed)
         ra, rb = rff.fit_transform(aa), rff.transform(bb)
         blocks[name] = (aa, bb, ra, rb)
-        # Split each projection at a source median; keep missing as its own state.
+
         cut = train[cols].median()
         def code(frame):
             values = frame[cols]
@@ -56,7 +56,7 @@ def mixture_screen(train, val, design, x, xv, g, y, cfg, seed):
             for m in np.unique(g):
                 for j, f in enumerate((f0,f1)):
                     historical.append(np.linalg.norm(a[(g==m)&(y==j)].mean(axis=0)-f))
-            # Pooled references are not an independent stability check; also store pairwise range.
+
             drift = max(historical)
             ratio = p['separation']/drift if drift>1e-10 and np.unique(g).size>1 else None
             rows.append(dict(view=name, basis=mode, historical_drift=float(drift), ratio=ratio,
@@ -72,7 +72,7 @@ def mixture_screen(train, val, design, x, xv, g, y, cfg, seed):
 
 
 def cohort(train, val):
-    # A financial cross, not a panel: units can be different in every cell/month.
+
     cut = train.AVANCE_CUO_TOT.median()
     def counts(f):
         x = np.where(f.AVANCE_CUO_TOT.isna(),2,f.AVANCE_CUO_TOT.gt(cut))
@@ -116,7 +116,7 @@ def fold(train, val, fields, cfg, v7, frozen, protocol):
         if v['rate'] is not None:
             out[f"{v['basis']}_{v['view']}"] = arm(bounded(raw,v['rate'],w))
     sec['mixtures']=perf_counter()-step; step=perf_counter()
-    # Historical common X, equal weight per month, transformed by source-only model.
+
     z=a@beta
     common = np.array([np.mean([expit(z[g==m]+h).mean() for m in np.unique(g)]) for h in alpha])
     common_rate = float(np.clip(np.median(common)+w*np.clip(np.median(transported-common),-.005,.005),1e-6,1-1e-6))

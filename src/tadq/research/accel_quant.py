@@ -43,7 +43,7 @@ def ml(f0, f1):
 
 
 def kde_inputs(a, b, target, cfg):
-    # Linear binning on a padded grid, then convolution with a Gaussian sampled at grid offsets.
+
     n = cfg['kde_intervals_per_unit']
     h = cfg['kde_bandwidth']
     pad = int(np.ceil(8*h*n)) + 1
@@ -67,7 +67,7 @@ def kde_inputs(a, b, target, cfg):
 
 
 def kde_cs(f0, f1, q):
-    # One stationary point at most: derivative of cos(angle(q, f0+p*d)).
+
     d = f1-f0
     a, b, c = f0@f0, f0@d, d@d
     u, v = q@f0, q@d
@@ -91,7 +91,7 @@ def friedman(a, b, target, prior, gap):
 
 def sweep_inputs(a, b, target):
     thresholds = np.union1d(a, b)
-    # >= is applied consistently to all three samples, including tied scores.
+
     return [1 - np.searchsorted(np.sort(x), thresholds)/len(x) for x in (a, b, target)]
 
 
@@ -112,7 +112,7 @@ def tsmax(fpr, tpr, q, gap):
 
 
 def joint_rff(x0, x1, xt, cfg):
-    # Concatenate across bands: average of three joint Gaussian kernels, not marginal matching.
+
     rng = np.random.default_rng(cfg['seed'])
     n = cfg['rff_components']
     w0 = rng.normal(size=(xt.shape[1], n))/np.sqrt(xt.shape[1])
@@ -152,7 +152,7 @@ def gmm_ml(a, b, target, cfg):
     l0, l1 = logs
     if np.max(abs(l1-l0)) < cfg['separation_floor']:
         raise UndefinedEstimate('indistinguishable_gmms')
-    # Common per-row factor drops out of the likelihood optimand.
+
     m = np.maximum(l0, l1)
     return ml(np.exp(np.maximum(l0-m, -700)), np.exp(np.maximum(l1-m, -700)))
 
@@ -281,7 +281,7 @@ def evaluate(train, validation, fields, cfg, frozen):
     hist = float(train.groupby(DATE)[Y].mean().median())
     common = np.mean(target_scores, axis=0) if target_scores else np.full(len(validation), hist)
     rates = {method: combine_rates([r[method] for r in inner], cfg, hist) for method in METHODS}
-    # Evaluation only: target labels cannot affect scores or inferred rates.
+
     y = validation[Y].to_numpy()
     actual = float(y.mean())
     k = frozen['competition']['lots']

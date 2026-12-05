@@ -74,7 +74,7 @@ def main():
     summary['macro_method']=summary.method.str.split('/').str[-1].where(summary.phase.ne('T005_raw'))
     summary['calibration']='none fitted on validation'
     summary['reconciliation']=np.where(summary.phase.isin(['T005','T006','T006_sensitivity']),'logistic offset',None)
-    summary['runtime']=np.nan  # Per-fold/family runtime, not an isolated per-arm timing.
+    summary['runtime']=np.nan
     summary['decision']=np.where(summary.phase.isin(['T005','T006_sensitivity','T005_raw']),'diagnostic','benchmark')
     summary['reason']='Only three rolling months; no fresh holdout'
     decisions={('T008','v6'):('primary','Retain reference; no stable improvement in historical or synthetic comparisons'),
@@ -90,7 +90,7 @@ def main():
     raw=summary[summary.validation_protocol.eq('rolling') & summary.MAE_Jun.notna() &
                 summary.phase.isin(['T006','T008','T007'])].copy()
     for phase,name in [('T006','median'),('T006','v6')]:
-        raw=raw[~(raw.phase.eq(phase)&raw.method.eq(name))]  # same action as integrated reference
+        raw=raw[~(raw.phase.eq(phase)&raw.method.eq(name))]
     ids=raw.phase+' '+raw.method
     raw['frontier_mean_worst']=[not ((raw.mean_MAE<=r.mean_MAE)&(raw.worst_MAE<=r.worst_MAE)&
                                 ((raw.mean_MAE<r.mean_MAE-1e-8)|(raw.worst_MAE<r.worst_MAE-1e-8))).any()

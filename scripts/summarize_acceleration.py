@@ -48,7 +48,7 @@ def main():
     if stress_runtime.exists(): times.append(pd.read_csv(stress_runtime).assign(branch='blend-stress',protocol='rolling',method='fold_total'))
     runs=pd.concat(times,ignore_index=True,sort=False) if times else pd.DataFrame()
     if not runs.empty:
-        # Keep granular rows but flag which durations can be summed without double counting.
+
         runs['count_in_total']=runs['method'].eq('fold_total') | runs['stage'].eq('fold_total') | runs.branch.isin(['domains','representation'])
         runs['wall_seconds']=runs['seconds'].combine_first(runs['runtime_s'])
     products={'fold_metrics':anc,'experiment_master':master,'pareto_candidates':eligible.loc[front].sort_values('normal'),

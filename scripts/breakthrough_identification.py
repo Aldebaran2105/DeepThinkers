@@ -5,7 +5,7 @@ import csv
 
 
 def cases():
-    # Each view has a unit class gap; parallel target drift has the units of a rate.
+
     for name,rate,drift,rev in [('pure_low',.15,(0,0),.15),('pure_high',.30,(0,0),.30),
                                  ('historically_unstable_view_drifts',.20,(0,.12),.20),
                                  ('historically_stable_view_drifts',.20,(.12,0),.22),

@@ -17,7 +17,7 @@ def scenario_summary(s, draws):
         for name in table:
             report.append(dict(kind='scenario_weights',case=case,method=name,expected_mae=w@table.loc[axes,name],
                                worst_mae=table[name].max(),expected_regret=w@regret.loc[axes,name],worst_regret=regret[name].max()))
-        # Approximate outcome CDF conditional on each regime, centered on v7, not on each competing estimator.
+
         loss={k:[] for k in ('mean_rounded','median_marginal','minimax_over_arms','mean_coherent')}
         keys={(r['month'],r['method']) for r in draws}; methods=sorted({m for _,m in keys})
         by={k:[r for r in draws if (r['month'],r['method'])==k] for k in keys}
@@ -70,7 +70,7 @@ def main():
         extra['regret']=extra.mae-extra.groupby(['month','scenario']).mae.transform('min')
         s=pd.concat([s,extra],ignore_index=True)
         et=extra[extra.scenario.str.startswith('level_')].groupby(['scenario','method']).mae.mean().unstack()
-        # Recompute regret after combining both banks on the common labels (using v7 as label generator).
+
         if not np.allclose(et.deep_v7,table.v7,atol=1e-8): raise ValueError('Scenario controls differ')
         table=table.join(et); regret=table.sub(table.min(axis=1),axis=0)
         u=[]
@@ -81,8 +81,8 @@ def main():
                 u.append(dict(kind='scenario_weights',case=case,method=name,expected_mae=w@table.loc[axes,name],
                     worst_mae=table[name].max(),expected_regret=w@regret.loc[axes,name],worst_regret=regret[name].max()))
         decision=pd.concat([decision[decision.kind!='scenario_weights'],pd.DataFrame(u)],ignore_index=True)
-    # Coarse decision regions over probability simplex; split each sign equally
-    # between moderate and strong shocks. Exact ties are retained.
+
+
     regions=[]
     for i in range(11):
         for j in range(11-i):
@@ -103,7 +103,7 @@ def main():
                         worst_regret=regret[name].max() if branch=='multisource' and name in regret else None,
                         sensitivity_pp=rr.bias_pp.max()-rr.bias_pp.min(),folds=r.mae.count()))
     master=pd.DataFrame(out)
-    # Exact empirical deduplication after matched folds. Keep recipe aliases explicit.
+
     def signature(r):
         x=raw[(raw.branch==r.branch)&(raw.method==r.method)].sort_values(['protocol','month'])
         return tuple(np.round(x[['rate','mae','oracle_mae']].to_numpy().ravel(),9))

@@ -32,7 +32,7 @@ def sieve(a, b, y, seed):
     d=a.shape[1]; mapa=RBFSampler(gamma=1/(2*d),n_components=128,random_state=seed)
     s=mapa.fit_transform(a); t=mapa.transform(b)
     xx=[s[y==j] for j in (0,1)]; mu0,mu1=[w.mean(axis=0) for w in xx]; delta=mu1-mu0; offset=t.mean(axis=0)-mu0
-    # Asymptotic covariance includes destination sampling and both reference means.
+
     p=float(np.clip((offset@delta)/(delta@delta),0,1))
     cv=np.cov(t,rowvar=False)/len(t)+sum((w**2)*np.cov(x,rowvar=False)/len(x) for w,x in zip([1-p,p],xx))
     yield 'joint_euclidean',p,None,None

@@ -148,7 +148,7 @@ def parts_for(n, frozen):
 def choose_weights(oot, k):
     if len(oot) < CFG['minimum_oot_months']:
         return PRIOR.copy(), 'fixed_insufficient_oot', []
-    # Same two-stage reconciled oracular composition metric as the exported benchmark.
+
     ref = [(stack_matrix(s), rate, y.mean(), guard, [(lot, aggregate(y, lot, k)) for _, lot, _ in parts])
            for s, y, rate, guard, parts in oot]
     q = round(1 / CFG['stack_simplex_step'])
@@ -221,7 +221,7 @@ def main():
             fit_seconds = perf_counter() - start if not reuse else 0.
             target = frame.loc[te].drop(columns=Y)
             scores, rate, guard = infer(banks[hist], target, v7)
-            # Commit the outer weights before using the outer labels in this fold.
+
             candidates = eligible_oot(month, hist, protocol, months)
             used = [c for c in candidates if c['eligible']]
             oot = []
@@ -251,7 +251,7 @@ def main():
                     fitted_audit[hist, h] = measure(zs, ya, float(ya.mean()), ga, parts_for(len(ya), fr), BASE)
                 audit_rows.extend(key | dict(train_months=';'.join(hist), assessment_month=h, n=int((periods == h).sum()),
                                              stage='in_sample') | r for r in fitted_audit[hist, h])
-            # Reconcile BLIND outputs to observed prevalence for an equal comparison with training rows.
+
             audit_rows.extend(key | dict(train_months=';'.join(hist), assessment_month=month, n=len(y),
                                          stage='oos_oracle') | r for r in measure(scores, y, float(y.mean()), guard, parts, BASE))
             timing.append(key | dict(train_months=';'.join(hist), reused_fit=reuse, fit_seconds=fit_seconds,
@@ -261,8 +261,8 @@ def main():
 
     matched = []
     audited = pd.DataFrame(audit_rows)
-    # Models on earlier folds in time provide genuine OOS; only the matching comparator
-    # includes target labels. No August-trained comparator is created outside the five folds.
+
+
     for (protocol, month), (_, te) in plan.items():
         hist = tuple(m for m in months if m <= month)
         if (hist, month) not in fitted_audit:

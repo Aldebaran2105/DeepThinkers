@@ -42,12 +42,12 @@ def run(panel, gm, out):
                      'quality':sims.query("scenario in ['mask6_exact','mcar10']")}
     regimes=pd.DataFrame({k:v.groupby('method').delta_replace_v6.mean() for k,v in scenario_groups.items()})
     regimes['worst_regime_delta']=regimes.max(axis=1)
-    # Where a tradeoff exists, solve the two-regime mixture crossing analytically.
-    # This is sensitivity to an assumed probability, never fitted regime odds.
+
+
     for ref in ('observed_shock','positive'):
         good=regimes[ref]; bad=regimes['composition']; denom=bad-good
         regimes[f'break_even_composition_vs_{ref}']=(-good/denom.where(denom>0)).where((good<0)&(bad>0))
-    # Same-month controls balanced over scores and splits: no pooling across score representations.
+
     control=ctl.melt(id_vars=['protocol','month','split','source_index','reference','truth'],value_vars=['rff','kde','sweep'],var_name='quantifier',value_name='estimate')
     control['absolute_error']=(control.estimate-control.truth).abs()
     csum=control.groupby(['quantifier','reference']).absolute_error.agg(['mean','median','count']).reset_index()

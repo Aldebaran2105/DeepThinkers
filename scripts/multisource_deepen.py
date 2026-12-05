@@ -56,7 +56,7 @@ def main():
             rows.extend(local)
             if protocol=='rolling':
                 rng=np.random.default_rng(fr['seed']); u=rng.random(len(yt)); bp=pred['deep_v7']
-                # Reconciliation changes logits by a constant on these clean folds.
+
                 outcomes=[(f'level_{v:+.2f}',va,(u<reconcile(bp,bp.mean()+v,1)).astype(int),20,False) for v in cfg['scenario_shifts']]
                 outcomes+=list(stress_cases(va,yt,bp,fields,fr['seed']))
                 for name,f,label,k,unequal in outcomes:

@@ -62,8 +62,8 @@ def fit_scores(train, target, fields, cfg, v7, frozen):
     seconds['E03_elastic_net'] = perf_counter() - start
 
     start = perf_counter()
-    # Shared slopes + shrunk task deviations. The future task has deviation zero;
-    # no date/group indicator is passed to the predictor. One task cannot identify deviations.
+
+
     multitask_fallback = len(alpha) < 2
     if multitask_fallback:
         scores['E04_multitask'] = scores['v7_full'].copy()
@@ -107,7 +107,7 @@ def eligible_oot(outer_month, outer_train, protocol, known_months):
 
 def stack_matrix(scores):
     z = np.column_stack([scores[m] for m in STACK])
-    # Removing portfolio-level score intercepts leaves all reanchored predictions unchanged.
+
     return z - z.mean(axis=0)
 
 
@@ -141,7 +141,7 @@ def fit_meta(scores, oot, cfg):
     def loss(w=None, s=None):
         errors = []
         for z, r, guard, counts, k in blocks:
-            raw = z @ w if w is not None else z[:, 0] * s  # first arm is v7
+            raw = z @ w if w is not None else z[:, 0] * s
             p = reconcile(expit(raw), r, guard)
             errors.append(np.mean([np.abs(aggregate(p, lots, k) - real).mean() for lots, real in counts]))
         return float(np.mean(errors))

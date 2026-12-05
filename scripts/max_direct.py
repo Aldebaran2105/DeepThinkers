@@ -159,7 +159,7 @@ def run_fold(tr, target, fields, frozen, v7):
                 raise ValueError('Predicción no invariante al orden')
         diagnostics.append(dict(model=method, source_control_mae=err, month_rate=month_rate,
                                 order_error=invariant))
-    # Target labels enter only here, after operational predictions are complete.
+
     truth = target[Y].to_numpy()
     real = count_arrays(truth, parts, k)
     actual = float(truth.mean())

@@ -166,7 +166,7 @@ def hierarchy(t, counts, stops, strength):
             continue
         a, b = t.children_left[k], t.children_right[k]
         ref = (pooled[:, a] + .5)/(pooled[:, k] + 1.)
-        # Exclude the source itself from the shrinkage prior if alternatives exist.
+
         if len(counts) > 1:
             ref = (pooled[:, a] - counts[..., a] + .5)/(pooled[:, k] - counts[..., k] + 1.)
         q = (counts[..., a] + .5 + strength*ref)/(counts[..., k] + 1. + strength)
@@ -319,7 +319,7 @@ def analytic_checks():
     mixed = np.array([f, f[::-1]])
     ans = robust(h, mixed, [project(h, p) for p in mixed])
     np.testing.assert_allclose(ans[0], .5, atol=1e-7)
-    # Class-conditional drift can produce identical observable occupancy at another rate.
+
     other = .74
     shifted_pos = .5*f[0] + .5*f[1]
     np.testing.assert_allclose((1-other)*f[0] + other*shifted_pos, h)
@@ -387,7 +387,7 @@ def fold(families, x, y, key, references, frozen, private, screen, score_rows, l
     quality, anchor = ref['quality'], ref['anchor']
     cap = lambda rate: anchor + quality*np.clip(screen['weight']*(rate-anchor), -screen['cap'], screen['cap'])
     actual = lambda p, r, weight: (reconcile(p, r, weight), float(r))
-    # Diagnostics are calculated after estimating from target x alone.
+
     scenarios = [('observed', x, y)]
     if protocol == 'rolling':
         scenarios.extend(stress(x, y, frozen['seed']))
@@ -408,8 +408,8 @@ def fold(families, x, y, key, references, frozen, private, screen, score_rows, l
                 arm = f'{family}_{estimator}'
                 raw_rate = info['rate']
                 predictions[arm] = actual(composition, raw_rate, quality)
-                # The observed cap uses verified archived policy. Stress cap freezes observed quality;
-                # it is deliberately named differently to avoid implying matched stress quality.
+
+
                 capped = cap(raw_rate)
                 suffix = 'cap' if observed else 'fixed_obs_cap'
                 predictions[f'{arm}_{suffix}'] = actual(composition, capped, quality)

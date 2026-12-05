@@ -1,0 +1,771 @@
+service: deepthinkers-bank
+frameworkVersion: '3.40.0'
+configValidationMode: error
+
+provider:
+  name: aws
+  runtime: python3.11
+  stage: ${opt:stage, 'dev'}
+  region: ${opt:region, 'us-east-1'}
+  logRetentionInDays: 30
+  deploymentBucket:
+    blockPublicAccess: true
+    serverSideEncryption: AES256
+    maxPreviousDeploymentArtifacts: 5
+  httpApi:
+    authorizers:
+      tenantJwt:
+        type: jwt
+        identitySource: $request.header.Authorization
+        issuerUrl:
+          Fn::GetAtt: [TenantUsers, ProviderURL]
+        audience:
+          - Ref: TenantWebClient
+  stackTags:
+    Project: DeepThinkers
+    Environment: ${sls:stage}
+
+package:
+  patterns:
+    - '!**'
+    - 'infra/operations/*.py'
+
+functions:
+  operationsApi:
+    handler: infra/operations/handler.api
+    memorySize: 512
+    timeout: 25
+    role:
+      Fn::GetAtt: [OperationsApiRole, Arn]
+    environment:
+      OPERATIONS_TABLE:
+        Ref: OperationsTableResource
+      TENANT_ROLE_ARN:
+        Fn::GetAtt: [OperationsTenantRole, Arn]
+      TICKETING_BUS:
+        Ref: TicketingBus
+      TICKETING_CONFIG_ARN:
+        Ref: TicketingConfig
+    events:
+      - httpApi:
+          method: GET
+          path: /branches
+          authorizer:
+            name: tenantJwt
+      - httpApi:
+          method: PUT
+          path: /branches/{branch_id}
+          authorizer:
+            name: tenantJwt
+      - httpApi:
+          method: POST
+          path: /ticketing/simulate
+          authorizer:
+            name: tenantJwt
+      - httpApi:
+          method: POST
+          path: /allocations
+          authorizer:
+            name: tenantJwt
+      - httpApi:
+          method: GET
+          path: /allocations/{allocation_id}
+          authorizer:
+            name: tenantJwt
+      - httpApi:
+          method: GET
+          path: /portfolio
+          authorizer:
+            name: tenantJwt
+  ticketWorker:
+    handler: infra/operations/handler.apply_ticket
+    memorySize: 256
+    timeout: 12
+    role:
+      Fn::GetAtt: [TicketingWorkerRole, Arn]
+    environment:
+      OPERATIONS_TABLE:
+        Ref: OperationsTableResource
+      TENANT_ROLE_ARN:
+        Fn::GetAtt: [OperationsTenantRole, Arn]
+      TICKETING_CONFIG_ARN:
+        Ref: TicketingConfig
+
+resources:
+  - Resources:
+      OperationsTableResource:
+        Type: AWS::DynamoDB::Table
+        DeletionPolicy: Retain
+        UpdateReplacePolicy: Retain
+        Properties:
+          BillingMode: PAY_PER_REQUEST
+          AttributeDefinitions:
+            - AttributeName: PK
+              AttributeType: S
+            - AttributeName: SK
+              AttributeType: S
+          KeySchema:
+            - AttributeName: PK
+              KeyType: HASH
+            - AttributeName: SK
+              KeyType: RANGE
+          PointInTimeRecoverySpecification:
+            PointInTimeRecoveryEnabled: true
+          SSESpecification:
+            SSEEnabled: true
+      TicketingConfig:
+        Type: AWS::SecretsManager::Secret
+        Properties:
+          Description: Configuración operativa para la fuente de observaciones de turnos
+          SecretString: '{"mode":"simulation"}'
+      TicketingBus:
+        Type: AWS::Events::EventBus
+        Properties:
+          Name: ${self:service}-${sls:stage}-ticketing
+      TicketingFailureQueue:
+        Type: AWS::SQS::Queue
+        DeletionPolicy: Retain
+        UpdateReplacePolicy: Retain
+        Properties:
+          SqsManagedSseEnabled: true
+          MessageRetentionPeriod: 1209600
+      OperationsApiRole:
+        Type: AWS::IAM::Role
+        Properties:
+          AssumeRolePolicyDocument: &lambdaTrust
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Principal:
+                  Service: lambda.amazonaws.com
+                Action: sts:AssumeRole
+          ManagedPolicyArns: &lambdaLogging
+            - Fn::Join:
+                - ''
+                - - 'arn:'
+                  - Ref: AWS::Partition
+                  - ':iam::aws:policy/service-role/AWSLambdaBasicExecutionRole'
+          Policies:
+            - PolicyName: publish-simulation-and-read-mode
+              PolicyDocument:
+                Version: '2012-10-17'
+                Statement:
+                  - Effect: Allow
+                    Action: events:PutEvents
+                    Resource:
+                      Fn::GetAtt: [TicketingBus, Arn]
+                    Condition:
+                      StringEquals:
+                        events:source: deepthinkers.ticketing.simulation
+                        events:detail-type: OccupancyObserved
+                  - Effect: Allow
+                    Action: secretsmanager:GetSecretValue
+                    Resource:
+                      Ref: TicketingConfig
+      TicketingWorkerRole:
+        Type: AWS::IAM::Role
+        Properties:
+          AssumeRolePolicyDocument: *lambdaTrust
+          ManagedPolicyArns: *lambdaLogging
+          Policies:
+            - PolicyName: read-ticketing-mode
+              PolicyDocument:
+                Version: '2012-10-17'
+                Statement:
+                  - Effect: Allow
+                    Action: secretsmanager:GetSecretValue
+                    Resource:
+                      Ref: TicketingConfig
+      OperationsTenantRole:
+        Type: AWS::IAM::Role
+        Properties:
+          AssumeRolePolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Principal:
+                  AWS:
+                    - Fn::GetAtt: [OperationsApiRole, Arn]
+                    - Fn::GetAtt: [TicketingWorkerRole, Arn]
+                Action: [sts:AssumeRole, sts:TagSession]
+                Condition:
+                  ForAllValues:StringEquals:
+                    aws:TagKeys: [TenantId]
+                  'Null':
+                    aws:RequestTag/TenantId: 'false'
+                  StringEquals:
+                    sts:RoleSessionName: operations-tenant
+          Policies:
+            - PolicyName: tenant-partition
+              PolicyDocument:
+                Version: '2012-10-17'
+                Statement:
+                  - Effect: Allow
+                    Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:Query, dynamodb:UpdateItem]
+                    Resource:
+                      Fn::GetAtt: [OperationsTableResource, Arn]
+                    Condition:
+                      ForAllValues:StringEquals:
+                        dynamodb:LeadingKeys:
+                          - Fn::Join: ['', ['TENANT#', '$', '{aws:PrincipalTag/TenantId}']]
+                      'Null':
+                        dynamodb:LeadingKeys: 'false'
+      TicketingWorkflowRole:
+        Type: AWS::IAM::Role
+        Properties:
+          AssumeRolePolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Principal:
+                  Service: states.amazonaws.com
+                Action: sts:AssumeRole
+                Condition:
+                  StringEquals:
+                    aws:SourceAccount:
+                      Ref: AWS::AccountId
+                  ArnEquals:
+                    aws:SourceArn:
+                      Fn::Sub: arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${self:service}-${sls:stage}-ticketing
+          Policies:
+            - PolicyName: store-ticket-observations
+              PolicyDocument:
+                Version: '2012-10-17'
+                Statement:
+                  - Effect: Allow
+                    Action: lambda:InvokeFunction
+                    Resource:
+                      Fn::GetAtt: [TicketWorkerLambdaFunction, Arn]
+                  - Effect: Allow
+                    Action: sqs:SendMessage
+                    Resource:
+                      Fn::GetAtt: [TicketingFailureQueue, Arn]
+      TicketingWorkflow:
+        Type: AWS::StepFunctions::StateMachine
+        Properties:
+          RoleArn:
+            Fn::GetAtt: [TicketingWorkflowRole, Arn]
+          StateMachineName: ${self:service}-${sls:stage}-ticketing
+          StateMachineType: STANDARD
+          Definition:
+            StartAt: PrepararEvento
+            TimeoutSeconds: 65
+            States:
+              PrepararEvento:
+                Type: Pass
+                Parameters:
+                  event.$: $
+                Next: GuardarAforo
+              GuardarAforo:
+                Type: Task
+                Resource:
+                  Fn::Join: [':', ['arn', { Ref: 'AWS::Partition' }, 'states', '', '', 'lambda:invoke']]
+                Parameters:
+                  FunctionName:
+                    Fn::GetAtt: [TicketWorkerLambdaFunction, Arn]
+                  Payload.$: $.event
+                OutputPath: $.Payload
+                Retry:
+                  - ErrorEquals:
+                      - Lambda.ServiceException
+                      - Lambda.AWSLambdaException
+                      - Lambda.SdkClientException
+                      - Lambda.TooManyRequestsException
+                    IntervalSeconds: 1
+                    BackoffRate: 2
+                    MaxAttempts: 3
+                Catch:
+                  - ErrorEquals: [States.ALL]
+                    ResultPath: $.failure
+                    Next: GuardarEventoFallido
+                End: true
+              GuardarEventoFallido:
+                Type: Task
+                Resource:
+                  Fn::Join: [':', ['arn', { Ref: 'AWS::Partition' }, 'states', '', '', 'sqs:sendMessage']]
+                Parameters:
+                  QueueUrl:
+                    Ref: TicketingFailureQueue
+                  MessageBody.$: States.JsonToString($.event)
+                Next: ObservacionFallida
+              ObservacionFallida:
+                Type: Fail
+                Error: TicketObservationFailed
+      TicketingRuleRole:
+        Type: AWS::IAM::Role
+        Properties:
+          AssumeRolePolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Principal:
+                  Service: events.amazonaws.com
+                Action: sts:AssumeRole
+                Condition:
+                  StringEquals:
+                    aws:SourceAccount:
+                      Ref: AWS::AccountId
+                  ArnEquals:
+                    aws:SourceArn:
+                      Fn::Sub: arn:${AWS::Partition}:events:${AWS::Region}:${AWS::AccountId}:rule/${self:service}-${sls:stage}-ticketing/observe-occupancy
+          Policies:
+            - PolicyName: run-ticketing-workflow
+              PolicyDocument:
+                Version: '2012-10-17'
+                Statement:
+                  - Effect: Allow
+                    Action: states:StartExecution
+                    Resource:
+                      Ref: TicketingWorkflow
+      TicketingRule:
+        Type: AWS::Events::Rule
+        Properties:
+          Name: observe-occupancy
+          EventBusName:
+            Ref: TicketingBus
+          EventPattern:
+            source: [deepthinkers.ticketing.simulation, deepthinkers.ticketing.external]
+            detail-type: [OccupancyObserved]
+          State: ENABLED
+          Targets:
+            - Id: TicketingWorkflow
+              Arn:
+                Ref: TicketingWorkflow
+              RoleArn:
+                Fn::GetAtt: [TicketingRuleRole, Arn]
+              InputTransformer:
+                InputPathsMap:
+                  source: $.source
+                  tenant: $.detail.tenant_id
+                  branch: $.detail.branch_id
+                  occupancy: $.detail.occupancy
+                  observed: $.detail.observed_at
+                  eventId: $.detail.event_id
+                InputTemplate: >-
+                  {"source":<source>,"detail-type":"OccupancyObserved","detail":{
+                  "tenant_id":<tenant>,"branch_id":<branch>,"occupancy":<occupancy>,
+                  "observed_at":<observed>,"event_id":<eventId>}}
+              DeadLetterConfig:
+                Arn:
+                  Fn::GetAtt: [TicketingFailureQueue, Arn]
+              RetryPolicy:
+                MaximumEventAgeInSeconds: 3600
+                MaximumRetryAttempts: 12
+      TicketingFailureQueuePolicy:
+        Type: AWS::SQS::QueuePolicy
+        Properties:
+          Queues:
+            - Ref: TicketingFailureQueue
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Principal:
+                  Service: events.amazonaws.com
+                Action: sqs:SendMessage
+                Resource:
+                  Fn::GetAtt: [TicketingFailureQueue, Arn]
+                Condition:
+                  ArnEquals:
+                    aws:SourceArn:
+                      Fn::GetAtt: [TicketingRule, Arn]
+    Outputs:
+      OperationsTable:
+        Value:
+          Ref: OperationsTableResource
+      TicketingEventBusName:
+        Value:
+          Ref: TicketingBus
+      TicketingStateMachineArn:
+        Value:
+          Ref: TicketingWorkflow
+      TicketingFailureQueueUrl:
+        Value:
+          Ref: TicketingFailureQueue
+      TicketingConfigSecretArn:
+        Value:
+          Ref: TicketingConfig
+  - extensions:
+      OperationsApiLambdaFunction:
+        Properties:
+          Runtime: python3.12
+      TicketWorkerLambdaFunction:
+        Properties:
+          Runtime: python3.12
+      HttpApi:
+        Properties:
+          CorsConfiguration:
+            AllowOrigins:
+              - Fn::Sub: 'https://${DashboardDistribution.DomainName}'
+            AllowHeaders: [authorization, content-type]
+            AllowMethods: [GET, PUT, POST, OPTIONS]
+            MaxAge: 600
+      HttpApiStage:
+        Properties:
+          DefaultRouteSettings:
+            ThrottlingRateLimit: 30
+            ThrottlingBurstLimit: 60
+    Parameters:
+      PortfolioMonitorMode:
+        Type: String
+        Default: '${param:monitorMode, "disabled"}'
+        AllowedValues: [disabled, enabled]
+    Conditions:
+      NativeMonitorEnabled:
+        Fn::Equals: [{Ref: PortfolioMonitorMode}, enabled]
+    Resources:
+      DashboardBucket:
+        Type: AWS::S3::Bucket
+        Properties:
+          OwnershipControls:
+            Rules: [{ObjectOwnership: BucketOwnerEnforced}]
+          PublicAccessBlockConfiguration:
+            BlockPublicAcls: true
+            BlockPublicPolicy: true
+            IgnorePublicAcls: true
+            RestrictPublicBuckets: true
+          BucketEncryption:
+            ServerSideEncryptionConfiguration:
+              - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+          VersioningConfiguration: {Status: Enabled}
+          LifecycleConfiguration:
+            Rules:
+              - Id: ExpirePreviousFrontendVersions
+                Status: Enabled
+                NoncurrentVersionExpiration: {NoncurrentDays: 30}
+              - Id: AbortIncompleteFrontendUploads
+                Status: Enabled
+                AbortIncompleteMultipartUpload: {DaysAfterInitiation: 7}
+        DeletionPolicy: Retain
+        UpdateReplacePolicy: Retain
+      DashboardOac:
+        Type: AWS::CloudFront::OriginAccessControl
+        Properties:
+          OriginAccessControlConfig:
+            Name: deepthinkers-${sls:stage}-${self:provider.region}
+            OriginAccessControlOriginType: s3
+            SigningBehavior: always
+            SigningProtocol: sigv4
+      DashboardHeaders:
+        Type: AWS::CloudFront::ResponseHeadersPolicy
+        Properties:
+          ResponseHeadersPolicyConfig:
+            Name: deepthinkers-${sls:stage}-${self:provider.region}
+            SecurityHeadersConfig:
+              ContentTypeOptions: {Override: true}
+              FrameOptions: {FrameOption: DENY, Override: true}
+              ReferrerPolicy: {ReferrerPolicy: no-referrer, Override: true}
+              StrictTransportSecurity:
+                AccessControlMaxAgeSec: 31536000
+                IncludeSubdomains: false
+                Override: true
+              ContentSecurityPolicy:
+                Override: true
+                ContentSecurityPolicy:
+                  Fn::Sub: >-
+                    default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:;
+                    connect-src 'self' https://*.execute-api.${AWS::Region}.${AWS::URLSuffix} https://*.auth.${AWS::Region}.amazoncognito.com;
+                    object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://*.auth.${AWS::Region}.amazoncognito.com
+      DashboardDistribution:
+        Type: AWS::CloudFront::Distribution
+        Properties:
+          DistributionConfig:
+            Enabled: true
+            HttpVersion: http2and3
+            IPV6Enabled: true
+            PriceClass: PriceClass_100
+            DefaultRootObject: index.html
+            Origins:
+              - Id: Site
+                DomainName: {Fn::GetAtt: [DashboardBucket, RegionalDomainName]}
+                OriginAccessControlId: {Ref: DashboardOac}
+                S3OriginConfig: {OriginAccessIdentity: ''}
+            DefaultCacheBehavior:
+              TargetOriginId: Site
+              ViewerProtocolPolicy: redirect-to-https
+              AllowedMethods: [GET, HEAD]
+              CachedMethods: [GET, HEAD]
+              Compress: true
+              CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+              ResponseHeadersPolicyId: {Ref: DashboardHeaders}
+      DashboardBucketPolicy:
+        Type: AWS::S3::BucketPolicy
+        Properties:
+          Bucket: {Ref: DashboardBucket}
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Principal: {Service: cloudfront.amazonaws.com}
+                Action: s3:GetObject
+                Resource: {Fn::Sub: '${DashboardBucket.Arn}/*'}
+                Condition:
+                  StringEquals:
+                    AWS:SourceArn:
+                      Fn::Sub: arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${DashboardDistribution}
+              - Effect: Deny
+                Principal: '*'
+                Action: 's3:*'
+                Resource:
+                  - {Fn::GetAtt: [DashboardBucket, Arn]}
+                  - {Fn::Sub: '${DashboardBucket.Arn}/*'}
+                Condition:
+                  Bool: {'aws:SecureTransport': 'false'}
+      TenantUsers:
+        Type: AWS::Cognito::UserPool
+        DeletionPolicy: Retain
+        UpdateReplacePolicy: Retain
+        Properties:
+          UserPoolName: deepthinkers-${sls:stage}
+          UserPoolTier: ESSENTIALS
+          UsernameConfiguration: {CaseSensitive: false}
+          AdminCreateUserConfig: {AllowAdminCreateUserOnly: true}
+          AutoVerifiedAttributes: [email]
+          MfaConfiguration: 'ON'
+          EnabledMfas: [SOFTWARE_TOKEN_MFA]
+          AccountRecoverySetting:
+            RecoveryMechanisms:
+              - {Name: verified_email, Priority: 1}
+          Policies:
+            PasswordPolicy:
+              MinimumLength: 14
+              RequireLowercase: true
+              RequireUppercase: true
+              RequireNumbers: true
+              RequireSymbols: true
+              TemporaryPasswordValidityDays: 3
+          Schema:
+            - Name: tenant_id
+              AttributeDataType: String
+              Mutable: false
+              StringAttributeConstraints: {MinLength: '1', MaxLength: '64'}
+      TenantWebClient:
+        Type: AWS::Cognito::UserPoolClient
+        Properties:
+          ClientName: deepthinkers-dashboard
+          UserPoolId: {Ref: TenantUsers}
+          GenerateSecret: false
+          PreventUserExistenceErrors: ENABLED
+          EnableTokenRevocation: true
+          AccessTokenValidity: 15
+          IdTokenValidity: 15
+          RefreshTokenValidity: 1
+          TokenValidityUnits: {AccessToken: minutes, IdToken: minutes, RefreshToken: days}
+          ReadAttributes: [email, email_verified, 'custom:tenant_id']
+          WriteAttributes: [email]
+          ExplicitAuthFlows: [ALLOW_REFRESH_TOKEN_AUTH]
+          SupportedIdentityProviders: [COGNITO]
+          AllowedOAuthFlowsUserPoolClient: true
+          AllowedOAuthFlows: [code]
+          AllowedOAuthScopes: [openid]
+          CallbackURLs:
+            - {Fn::Sub: 'https://${DashboardDistribution.DomainName}/'}
+          LogoutURLs:
+            - {Fn::Sub: 'https://${DashboardDistribution.DomainName}/'}
+      TenantWebDomain:
+        Type: AWS::Cognito::UserPoolDomain
+        Properties:
+          UserPoolId: {Ref: TenantUsers}
+          Domain: {Fn::Sub: 'dt-${sls:stage}-${AWS::AccountId}-${AWS::Region}'}
+      ModelData:
+        Type: AWS::S3::Bucket
+        DeletionPolicy: Retain
+        UpdateReplacePolicy: Retain
+        Properties:
+          OwnershipControls:
+            Rules: [{ObjectOwnership: BucketOwnerEnforced}]
+          PublicAccessBlockConfiguration:
+            BlockPublicAcls: true
+            BlockPublicPolicy: true
+            IgnorePublicAcls: true
+            RestrictPublicBuckets: true
+          BucketEncryption:
+            ServerSideEncryptionConfiguration:
+              - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+          VersioningConfiguration: {Status: Enabled}
+          LifecycleConfiguration:
+            Rules:
+              - Id: AbortIncompleteDataUploads
+                Status: Enabled
+                AbortIncompleteMultipartUpload: {DaysAfterInitiation: 7}
+              - Id: ExpireAthenaResults
+                Prefix: features/query-results/
+                Status: Enabled
+                ExpirationInDays: 7
+                NoncurrentVersionExpiration: {NoncurrentDays: 7}
+      ModelDataPolicy:
+        Type: AWS::S3::BucketPolicy
+        Properties:
+          Bucket: {Ref: ModelData}
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Deny
+                Principal: '*'
+                Action: 's3:*'
+                Resource:
+                  - {Fn::GetAtt: [ModelData, Arn]}
+                  - {Fn::Sub: '${ModelData.Arn}/*'}
+                Condition:
+                  Bool: {'aws:SecureTransport': 'false', 'aws:PrincipalIsAWSService': 'false'}
+      ModelRepository:
+        Type: AWS::ECR::Repository
+        DeletionPolicy: Retain
+        UpdateReplacePolicy: Retain
+        Properties:
+          ImageTagMutability: IMMUTABLE
+          ImageScanningConfiguration: {ScanOnPush: true}
+          LifecyclePolicy:
+            LifecyclePolicyText: '{"rules":[{"rulePriority":1,"description":"Expire old untagged images","selection":{"tagStatus":"untagged","countType":"sinceImagePushed","countUnit":"days","countNumber":14},"action":{"type":"expire"}}]}'
+      SageMakerExecution:
+        Type: AWS::IAM::Role
+        Properties:
+          AssumeRolePolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Principal: {Service: sagemaker.amazonaws.com}
+                Action: sts:AssumeRole
+                Condition:
+                  StringEquals: {'aws:SourceAccount': {Ref: AWS::AccountId}}
+                  ArnLike: {'aws:SourceArn': {Fn::Sub: 'arn:${AWS::Partition}:sagemaker:${AWS::Region}:${AWS::AccountId}:*'}}
+          Policies:
+            - PolicyName: ModelJobs
+              PolicyDocument:
+                Version: '2012-10-17'
+                Statement:
+                  - Effect: Allow
+                    Action: [s3:GetBucketLocation, s3:ListBucket]
+                    Resource: {Fn::GetAtt: [ModelData, Arn]}
+                  - Effect: Allow
+                    Action: [s3:GetObject, s3:PutObject, s3:AbortMultipartUpload]
+                    Resource: {Fn::Sub: '${ModelData.Arn}/ml/${param:mlTenant, "banco-demo"}/*'}
+                  - Effect: Allow
+                    Action: ecr:GetAuthorizationToken
+                    Resource: '*'
+                  - Effect: Allow
+                    Action: [ecr:BatchGetImage, ecr:GetDownloadUrlForLayer, ecr:BatchCheckLayerAvailability]
+                    Resource: {Fn::GetAtt: [ModelRepository, Arn]}
+                  - Effect: Allow
+                    Action: [logs:CreateLogGroup, logs:CreateLogStream, logs:PutLogEvents, logs:DescribeLogStreams]
+                    Resource: {Fn::Sub: 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/sagemaker/*'}
+                  - Effect: Allow
+                    Action: cloudwatch:PutMetricData
+                    Resource: '*'
+      FeatureDatabase:
+        Type: AWS::Glue::Database
+        Properties:
+          CatalogId: {Ref: AWS::AccountId}
+          DatabaseInput:
+            Name: 'dt_features_${sls:stage}'
+      FeatureStoreExecution:
+        Type: AWS::IAM::Role
+        Properties:
+          AssumeRolePolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Principal: {Service: sagemaker.amazonaws.com}
+                Action: sts:AssumeRole
+                Condition:
+                  StringEquals: {'aws:SourceAccount': {Ref: AWS::AccountId}}
+                  ArnLike: {'aws:SourceArn': {Fn::Sub: 'arn:${AWS::Partition}:sagemaker:${AWS::Region}:${AWS::AccountId}:*'}}
+          Policies:
+            - PolicyName: FeatureHistory
+              PolicyDocument:
+                Version: '2012-10-17'
+                Statement:
+                  - Effect: Allow
+                    Action: [s3:GetBucketAcl, s3:GetBucketLocation, s3:ListBucket]
+                    Resource: {Fn::GetAtt: [ModelData, Arn]}
+                  - Effect: Allow
+                    Action: [s3:GetObject, s3:PutObject, s3:PutObjectAcl, s3:AbortMultipartUpload]
+                    Resource: {Fn::Sub: '${ModelData.Arn}/features/offline/*'}
+                  - Effect: Allow
+                    Action: [glue:GetDatabase, glue:GetTable, glue:CreateTable, glue:UpdateTable]
+                    Resource:
+                      - {Fn::Sub: 'arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:catalog'}
+                      - {Fn::Sub: 'arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:database/${FeatureDatabase}'}
+                      - {Fn::Sub: 'arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:table/${FeatureDatabase}/credit_features_v1'}
+      CreditFeatures:
+        Type: AWS::SageMaker::FeatureGroup
+        Properties:
+          FeatureGroupName: deepthinkers-${sls:stage}-credit-v1
+          RecordIdentifierFeatureName: entitykey
+          EventTimeFeatureName: eventtime
+          RoleArn: {Fn::GetAtt: [FeatureStoreExecution, Arn]}
+          FeatureDefinitions:
+            - {FeatureName: entitykey, FeatureType: String}
+            - {FeatureName: tenantid, FeatureType: String}
+            - {FeatureName: eventtime, FeatureType: String}
+            - {FeatureName: availableat, FeatureType: String}
+            - {FeatureName: balance, FeatureType: Fractional}
+            - {FeatureName: utilization, FeatureType: Fractional}
+            - {FeatureName: obligations, FeatureType: Integral}
+          OfflineStoreConfig:
+            TableFormat: Iceberg
+            S3StorageConfig:
+              S3Uri: {Fn::Sub: 's3://${ModelData}/features/offline/'}
+            DataCatalogConfig:
+              Catalog: AwsDataCatalog
+              Database: {Ref: FeatureDatabase}
+              TableName: credit_features_v1
+      FeatureQueries:
+        Type: AWS::Athena::WorkGroup
+        Properties:
+          Name: deepthinkers-${sls:stage}-features
+          State: ENABLED
+          WorkGroupConfiguration:
+            EnforceWorkGroupConfiguration: true
+            BytesScannedCutoffPerQuery: 1073741824
+            ResultConfiguration:
+              OutputLocation: {Fn::Sub: 's3://${ModelData}/features/query-results/'}
+              ExpectedBucketOwner: {Ref: AWS::AccountId}
+              EncryptionConfiguration: {EncryptionOption: SSE_S3}
+      PortfolioMonitor:
+        Type: AWS::SageMaker::MonitoringSchedule
+        Condition: NativeMonitorEnabled
+        Properties:
+          MonitoringScheduleName: deepthinkers-${sls:stage}-portfolio
+          MonitoringScheduleConfig:
+            MonitoringType: DataQuality
+            ScheduleConfig:
+              ScheduleExpression: 'cron(0 4 ? * * *)'
+            MonitoringJobDefinition:
+              RoleArn: {Fn::GetAtt: [SageMakerExecution, Arn]}
+              BaselineConfig:
+                ConstraintsResource:
+                  S3Uri: {Fn::Sub: 's3://${ModelData}/ml/${param:monitorTenant, "disabled"}/baselines/${param:monitorBaseline, "disabled"}/constraints.json'}
+                StatisticsResource:
+                  S3Uri: {Fn::Sub: 's3://${ModelData}/ml/${param:monitorTenant, "disabled"}/baselines/${param:monitorBaseline, "disabled"}/statistics.json'}
+              MonitoringAppSpecification:
+                ImageUri: '${param:monitorAnalyzer, "000000000000.dkr.ecr.us-east-1.amazonaws.com/disabled:disabled"}'
+              MonitoringInputs:
+                - BatchTransformInput:
+                    DataCapturedDestinationS3Uri: {Fn::Sub: 's3://${ModelData}/ml/${param:monitorTenant, "disabled"}/capture/${param:monitorModel, "disabled"}'}
+                    DatasetFormat: {Csv: {Header: false}}
+                    LocalPath: /opt/ml/processing/input
+              MonitoringOutputConfig:
+                MonitoringOutputs:
+                  - S3Output:
+                      S3Uri: {Fn::Sub: 's3://${ModelData}/ml/${param:monitorTenant, "disabled"}/monitoring/stack/'}
+                      LocalPath: /opt/ml/processing/output
+                      S3UploadMode: EndOfJob
+              MonitoringResources:
+                ClusterConfig: {InstanceCount: 1, InstanceType: ml.m5.xlarge, VolumeSizeInGB: 20}
+              StoppingCondition: {MaxRuntimeInSeconds: 1800}
+    Outputs:
+      DashboardBucketName: {Value: {Ref: DashboardBucket}}
+      DashboardDistributionId: {Value: {Ref: DashboardDistribution}}
+      DashboardUrl: {Value: {Fn::Sub: 'https://${DashboardDistribution.DomainName}/'}}
+      CognitoDomainUrl: {Value: {Fn::Sub: 'https://${TenantWebDomain}.auth.${AWS::Region}.amazoncognito.com'}}
+      CognitoUserPoolId: {Value: {Ref: TenantUsers}}
+      CognitoClientId: {Value: {Ref: TenantWebClient}}
+      DataBucket: {Value: {Ref: ModelData}}
+      ModelRepositoryUri: {Value: {Fn::GetAtt: [ModelRepository, RepositoryUri]}}
+      SageMakerRoleArn: {Value: {Fn::GetAtt: [SageMakerExecution, Arn]}}
+      MlTenant: {Value: '${param:mlTenant, "banco-demo"}'}
+      FeatureGroupName: {Value: 'deepthinkers-${sls:stage}-credit-v1'}
+      FeatureDatabaseName: {Value: {Ref: FeatureDatabase}}
+      FeatureTableName: {Value: credit_features_v1}
+      FeatureWorkGroup: {Value: {Ref: FeatureQueries}}

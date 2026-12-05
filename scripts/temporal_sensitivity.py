@@ -38,7 +38,7 @@ def main():
             offsets=np.array([meta['offsets'][d] for d in history])
             z=prep.transform(prepare(val[list(fields)],CATS,'logistic'))@b
             pp=expit(z+np.median(offsets))
-            # Quantile distance on a single scorers' linear predictor, no labels of new month.
+
             quantiles=np.linspace(.05,.95,19); target=np.quantile(z,quantiles)
             ref=np.array([np.quantile(prep.transform(prepare(subsets[d][list(fields)],CATS,'logistic'))@b,quantiles)
                           for d in zmonth])

@@ -56,14 +56,14 @@ def fold(tr,va,fields,cfg,v7,fr,views,protocol,month):
         m=RBFSampler(gamma=.5/len(cols),n_components=32,random_state=fr['seed']); s=m.fit_transform(a[:,ix]); t=m.transform(b[:,ix]);
         parts_rff.append((ix,m,s,t)); reps[name]=(a[:,ix],b[:,ix],y,g)
     s,t=[np.column_stack([v[j] for v in parts_rff]) for j in (2,3)]; reps['rff']=(s,t,y,g)
-    # A common score map trained once, with disjoint reference rows for both score spaces.
+
     ix,ref=train_test_split(np.arange(len(y)),stratify=g*2+y,test_size=cfg['reference_fraction'],random_state=fr['seed']); dh=fit_design(tr.iloc[ix],fields,v7)
     h,r,hv=(np.column_stack(matrix(dh,f)) for f in (tr.iloc[ix],tr.iloc[ref],va)); bb,aa=fit_shared(h,y[ix],g[ix],c=.02)
     s0,t0=[expit(x@bb+np.median(aa)) for x in (r,hv)]; cuts=np.quantile(expit(h@bb),np.linspace(0,1,13)[1:-1]); eye=np.eye(12)
     reps['logistic']=(np.c_[s0,eye[np.searchsorted(cuts,s0)]],np.c_[t0,eye[np.searchsorted(cuts,t0)]],y[ref],g[ref])
     lgb=LGBMClassifier(n_estimators=60,num_leaves=12,min_child_samples=200,n_jobs=2,verbosity=-1,random_state=fr['seed']).fit(h,y[ix])
     enc=OneHotEncoder(handle_unknown='ignore')
-    # Learn the entire observed leaf vocabulary, then use per-tree occupancy; sparse throughout.
+
     enc.fit(lgb.booster_.predict(h,pred_leaf=True)); ls=enc.transform(lgb.booster_.predict(r,pred_leaf=True)); lt=enc.transform(lgb.booster_.predict(hv,pred_leaf=True))
     rates_by={}; stored={}
     for name, (x,xv,yy,gg) in reps.items():
@@ -101,7 +101,7 @@ def fold(tr,va,fields,cfg,v7,fr,views,protocol,month):
                     strategy=f'{mode}_{lam:g}'; score(f'{name}_{strategy}','nuisance',name,r,strategy)
                     profiles.append(key|dict(representation=name,method=strategy,min_loss=vals.min(),lower=near[0],upper=near[-1],
                                              grid_loss=json.dumps(vals.tolist())))
-    # One fixed financial segmentation: any card use vs no use, missing separate.
+
     groups=lambda f: np.where(f.NROENT_USO_TARJ_RCC.isna(),2,f.NROENT_USO_TARJ_RCC.gt(0).astype(int))
     gs,gt=groups(tr),groups(va); segment_rate=segment_pooled=0.
     for k in np.unique(gt):
@@ -138,7 +138,7 @@ def fold(tr,va,fields,cfg,v7,fr,views,protocol,month):
             if wt==0: sim(name,label,r1,{k:r2 for k in rr},wt); continue
             target=np.concatenate([m.transform(x[:,j]).mean(axis=0) for j,m,_,_ in parts_rff]); mu,n,_,_=stored['rff']
             r3=mixtures(mu,n,target,cfg)
-            # Preserve fairness: in transformed cases only the two RFF-based rules are re-evaluated.
+
             sim(name,label,r1,{'v7':r2,'rff10':r2+wt*.1*(r3['pool']-r2),
                 'rff_balanced_cap':r2+wt*np.clip(cfg['shrink']*(r3['equal']-r2),-cfg['blend_cap'],cfg['blend_cap'])},wt)
         for method,r in rr.items():

@@ -150,7 +150,7 @@ def cheap_scores(train, ref, fold, ref_index, index):
     fit = months.isin(train)
     np.testing.assert_array_equal(data.index[months == ref[1]], ref_index)
     np.testing.assert_array_equal(data.index[months == fold[1]], index)
-    # Skip non-training rows before the target column is parsed.
+
     mask = np.r_[False, ~fit.to_numpy()]
     y = pd.read_csv(DATA, usecols=['TARGET'], skiprows=lambda r: bool(mask[r]), dtype='int8')['TARGET']
     assert len(y) == fit.sum() and y.isin([0, 1]).all()

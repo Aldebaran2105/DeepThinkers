@@ -105,7 +105,7 @@ def fit_proxy(x, y, groups):
             p[i] = expit(s + offset)
         return p - y, np.maximum(p * (1 - p), 1e-8)
 
-    # ASCII NumPy feature names; the ordered columns are explicit in FIELDS.
+
     return lgb.train(PARAMS | {'objective': fixed_effects},
                      lgb.Dataset(x.to_numpy(), label=y, params=PARAMS), num_boost_round=ROUNDS)
 
@@ -160,7 +160,7 @@ def paired_scores(y, bank, rate):
 def selftest():
     src = pd.DataFrame({AGE: np.repeat([225., 226., 227.], [1, 101, 100]),
                         ADV: np.zeros(202)})
-    # Second source excludes the first top atom except one near-boundary reading.
+
     groups = np.repeat(['May', 'June'], [101, 101])
     a, _ = history_rules(src, groups)
     assert a == {'tenure': (AGE, 226.), 'amortization': (ADV, 0.)}

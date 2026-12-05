@@ -43,7 +43,7 @@ def intensity(z):
 
 
 def intensity_loss(z,y):
-    # Stable score in the upper tail: x/expm1(x) = x*exp(-x)/(1-exp(-x)).
+
     u=np.exp(np.clip(z,-35,7)); p=-np.expm1(-u)
     loss=np.where(y==1,-np.log(p),u)
     g=np.where(y==1,-u*np.exp(-u)/p,u)*((z>-35)&(z<7))

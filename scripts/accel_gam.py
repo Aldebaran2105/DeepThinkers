@@ -30,13 +30,13 @@ def main():
             d=fit_design(tr,fields,v7); b,e=matrix(d,tr); v,f=matrix(d,va); x,xv=np.c_[b,e],np.c_[v,f]
             beta,alpha=fit_shared(x,y,g,c=v7['C']); w=quality(d,va,v7)['weight']; z=xv@beta
             rates=np.bincount(g,weights=y)/np.bincount(g); r=controlled_rate(rates,np.array([expit(z+t).mean() for t in alpha]),w,.005,.12)
-            # Select smooth financial variables by dispersion, not by target outcomes or month identification.
+
             k=len(d['nums']); ix=[n for n,c in enumerate(d['nums']) if c!='ANTIGÜEDAD_SF' and tr[c].nunique()>30]
             parts=list(partitions(len(va),20,frozen['partition_seeds'])); result=[]
             for n,c in configs:
                 step=perf_counter(); f=SplineTransformer(n_knots=n,degree=2,knots='uniform',include_bias=False)
                 s,t=f.fit_transform(x[:,ix]),f.transform(xv[:,ix])
-                # Preserve robust linear terms and shrink nonlinear corrections more strongly.
+
                 b2,a2=fit_shared(np.c_[x,s*.75],y,g,c=c); pred=expit(np.c_[xv,t*.75]@b2+np.median(a2))
                 result.append(dict(protocol=protocol,month=month,family='GAM regularizado',method=f'gam_knots_{n}',**evaluate(yt,reconcile(pred,r,w),parts)))
                 timings.append(dict(protocol=protocol,month=month,method=f'gam_knots_{n}',kind='fit_evaluate',seconds=perf_counter()-step))

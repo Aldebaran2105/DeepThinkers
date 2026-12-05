@@ -63,7 +63,7 @@ def training(a):
 
 
 def inference(a):
-    bundle = joblib.load(a.model)  # Only trusted local bundles.
+    bundle = joblib.load(a.model)
     frame = read_frame(a.input, bundle['fields'], CATS, False)
     require(frame[DATE].dt.to_period('M').eq(pd.Period(bundle['target'],freq='M')).all(), 'Corte incompatible')
     template = pd.read_csv(a.template, dtype={LOT:'string'})

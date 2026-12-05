@@ -28,8 +28,8 @@ def run(panel,gm,out):
             'composition_light':"scenario in ['score_1.25','score_1.5','card_1.25','card_1.5']",'composition_heavy':"scenario in ['score_2','score_3','card_2','card_3']",
             'quality':"scenario in ['mask6_exact','mcar10']"}
     regimes=pd.DataFrame({k:p.query(v).groupby('trio').delta.mean() for k,v in groups.items()}); regimes['worst']=regimes.max(axis=1)
-    # Contrast oracle coverage with a policy that cannot choose after observing the outcome.
-    # Uniform pre-choice is an illustrative fixed policy, not a Kaggle rule.
+
+
     lookup=f.set_index(['protocol','month','scenario','method']).mae14
     fixed=p.copy()
     def prechoice(row):
@@ -38,7 +38,7 @@ def run(panel,gm,out):
     fixed['uniform_prechoice_mae14']=[prechoice(r) for r in fixed.itertuples(index=False)]
     fixed['selection_advantage']=fixed.uniform_prechoice_mae14-fixed.mae14
     profiles=[]
-    # Aggregate scenario groups, not arbitrary numbers of pseudo-lots. Weights are illustrative, never estimates.
+
     for j in (0,.1,.25):
         for comp in (0,.05,.2,.4):
             for neg in (0,.05,.2):
@@ -47,7 +47,7 @@ def run(panel,gm,out):
                 for comp_reg in ('composition_light','composition_heavy'):
                     val=normal*regimes.normal+j*regimes.july+comp*regimes[comp_reg]+neg*regimes.negative
                     for trio,d in val.items(): profiles.append(dict(trio=trio,w_normal=normal,w_july=j,w_composition=comp,w_negative=neg,composition=comp_reg,delta=d))
-    # Diagnostic stress equivalent of a convex model mixture is not an actual submitted portfolio.
+
     raw=pd.read_csv(gm/'folds.csv'); assert raw.query("method=='reproduction' and variant=='raw'").shape[0]==5
     gm_summary=raw.pivot_table(index=['method','variant'],columns='protocol',values='mae')
     old=pd.read_csv('experiments/predictive_breakthrough/gm/folds.csv').query("method=='full_cka_mix'")

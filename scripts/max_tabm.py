@@ -42,7 +42,7 @@ def run(out):
             with torch.no_grad():
                 raw=np.concatenate([net(x).squeeze(-1).sigmoid().mean(1).numpy() for x in torch.as_tensor(np.column_stack(matrix(b['d'],f)),dtype=torch.float32).split(4096)])
             z=reconcile(raw,q,diag['quality']); parts=list(partitions(len(y),20,fr['partition_seeds'])); sizes=np.bincount(parts[0][1]); pool=[oof[m] for m in anchor_dates if m in oof]
-            # Held-out scorer pairs centered under the same macro in their own month.
+
             def variance(w): return np.mean([((a+w*d)**2).mean() for a,d,_,_ in pool])+.0004*w*w
             def mae(w): return np.mean([np.abs(a+w*d).mean() for _,_,a,d in pool])+.3*w*w
             vw,mw=(float(minimize_scalar(f,bounds=(0,.5),method='bounded').x) if pool else .25 for f in (variance,mae))

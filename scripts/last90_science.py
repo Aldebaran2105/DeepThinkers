@@ -150,8 +150,8 @@ def synthetic():
     plateau = estimate(np.mean((shape(same) - shape(same[0]))**2, axis=-1))[1]
     assert plateau['near_points'] == len(GRID)
 
-    # F_p(t)=(1-p)t+p*t² (mixture of uniform and Beta(2,1)). For any p,
-    # applying the same monotone F_p to both classes yields a uniform target.
+
+
     witnesses = []
     for p in (.05, .30, .80):
         inv = 2 * u / (1 - p + np.sqrt((1 - p)**2 + 4 * p * u))
@@ -202,7 +202,7 @@ def run(out):
             z = np.stack([curves(ref, GRID) for ref in refs], axis=1)
             width = span(z[80])
             t = np.stack([observed(frame.loc[j, f].to_numpy()) for f in FIELDS])
-            # Strictly positive affine map commutes with the inverse empirical CDF.
+
             observations = {'observed': t, 'common_affine': SHIFT + SCALE * t}
             assessed = {s: losses(z, v, width) for s, v in observations.items()}
             estimated = {s: {arm: estimate(loss) for arm, loss in a.items()}
@@ -211,7 +211,7 @@ def run(out):
                                        atol=1e-13, rtol=0)
             assert estimated['observed']['shape'][0] == estimated['common_affine']['shape'][0]
 
-            # Only now reveal holdout labels, for evaluation and oracle diagnostics.
+
             y = frame.loc[j, Y].to_numpy()
             truth = float(y.mean())
             z_truth = np.stack([curves(ref, truth)[0] for ref in refs])[None, ...]

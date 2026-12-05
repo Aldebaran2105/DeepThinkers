@@ -33,7 +33,7 @@ def audit(out):
         scores['encoder'] = scores.method.str.split('_').str[0]
         drift = drift.merge(scores[keys+['rate','actual_rate','mae','oracle_mae']].rename(columns={
             'rate':col,'actual_rate':col+'_truth','mae':col+'_mae','oracle_mae':col+'_oracle'}), on=keys, validate='one_to_one')
-    # Invert final correction when clipped; if zero only the archived output is known.
+
     drift['preclip_pp'] = 25*(drift.raw_prototype_rate-drift.anchor)
     drift['postclip_pp'] = drift.preclip_pp.clip(-.30,.30)
     drift['realized_pp'] = 100*(drift.final-drift.anchor)
@@ -103,7 +103,7 @@ def research(out):
                 return out
             X=va.drop(columns=Y); truth=va[Y].to_numpy(); bank=predict(X)
             assert np.isclose(bank['ebm_cap'].mean(),reference.loc[(proto,month),'rate'],atol=1e-9,rtol=0)
-            # Refit only the frozen comparators for genuine paired complementarity, not model selection.
+
             from tadq.delivery import fit_v6, scores
             from tadq.research.v7 import fit_models, infer as infer7
             v6=fit_v6(tr,fields,json.loads(Path('configs/t002.json').read_text())); v7fit=fit_models(tr,fields,v7)

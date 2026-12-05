@@ -48,7 +48,7 @@ def compile_program(source, mode):
         if isinstance(node,ast.Compare) and len(node.ops)==1 and type(node.ops[0]) in COMPARE:
             return validate(node.left)|validate(node.comparators[0])
         if isinstance(node,ast.Call) and isinstance(node.func,ast.Name) and node.func.id in FUNCTIONS and not node.keywords:
-            # Explicit signatures prevent arbitrary NumPy keyword/positional capabilities.
+
             name=node.func.id; args=node.args
             arity = (1,2) if name in {'sum','mean','median','std','min','max'} else (2,) if name in {'maximum','minimum','col'} else (3,) if name in {'clip','where'} else (1,)
             if len(args) not in arity: raise LabError('Aridad inválida')

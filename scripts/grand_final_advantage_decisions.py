@@ -44,7 +44,7 @@ def activate(base,reserve,signal,u,o,price):
 
 
 def flexible(d,w,limit,u,o,cfg):
-    # Exact over fixed base C and max-reserve fraction including no reserve.
+
     c=np.arange(limit+1); price=cfg['flex_activation']; fee=cfg['flex_reservation']
     r=np.minimum(limit-c,int(limit*cfg['flex_fraction']))
     a=activate(c[:,None],r[:,None],d,u,o,price)
@@ -89,7 +89,7 @@ def run(in_dir,out):
                         voi.append(info|dict(evpi_assumed=v,expected_fixed=fixed_train,expected_flexible_perfect_signal=fv,
                                              expected_flex_advantage=fixed_train-fv,base=base,reserve=reserve))
                         for s,actual,oracle in zip(cfg['directions_pp'],evaluate_d,oracles):
-                            # Proxy only observes the sign/band of the stylized perturbation; never the realized level.
+
                             signal=d[0 if s<0 else 2 if s>0 else 1]
                             extra=int(activate(base,reserve,signal,u,o,cfg['flex_activation']))
                             opts={k:(c,0,0) for k,c in p.items()}|{'flex_proxy':(base+extra,reserve,extra)}
@@ -103,7 +103,7 @@ def run(in_dir,out):
                         use=gate(rr.quality,100*abs(rr.ebm_rate-rr.v7_rate),100*rr.loo,cfg)
                         rate=prior if use=='outside' else rr.ebm_rate
                         d=q*rr.n*np.clip(rate+np.array([-3,0,3])/100,0,1)
-                        # The composition stress is diagnostic only: full-population target is not its truth.
+
                         if rr.case=='high_score_composition': continue
                         p,_,_=plans(d,w,limit,u,o,[]); base,res,fv=flexible(d,w,limit,u,o,cfg)
                         unconditional=plans(q*rr.n*np.clip(rr.ebm_rate+np.array([-3,0,3])/100,0,1),w,limit,u,o,[])[0]['newsvendor']

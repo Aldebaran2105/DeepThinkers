@@ -60,7 +60,7 @@ def train(arm, frame, fields):
         return lambda z: expit(model.decision_function(transform(z)))
     from catboost import CatBoostClassifier, Pool
     model = CatBoostClassifier(**CAT).fit(Pool(t,label=y,baseline=source_offset(y,g)))
-    # CatBoost Pool baseline is training-only; predict without any calendar offset.
+
     return lambda z: expit(model.predict(transform(z),prediction_type='RawFormulaVal',thread_count=2))
 
 

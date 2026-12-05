@@ -117,7 +117,7 @@ def benchmark(out):
             p, w, anchor = bank['ebm_cap'], diag['quality'], diag['anchor']
             f_rate = family_rate(bundle, va, anchor, w, screen, cfg)
             if abs(f_rate-anchor)>screen['cap']+1e-12: raise AssertionError('cap')
-            # Freeze preprocessing on history; learn soft state regions, then classify into hard bins.
+
             ix = [bundle['d']['nums'].index(c) for c in cfg['latent_fields']]
             hx, tx = (matrix(bundle['d'], f)[0][:, ix] for f in (tr, va))
             rng = np.random.default_rng(seed)

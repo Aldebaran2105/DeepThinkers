@@ -103,7 +103,7 @@ def evaluate(train, val, fields, cfg, frozen, protocol):
         log('ensemble_v6',reconcile(models['ensemble'],rates['v6'],1),'T008')
         for rate in {s*d for s in (-1,1) for d in cfg['scenario_deltas_pp']}:
             log(f'oracle_shift_{rate:+g}pp',reconcile(p,np.clip(v.mean()+rate/100,0,1),1),'T006_sensitivity')
-        # Scenario weights are assumptions, not predictive probabilities.
+
         for w in (.10,.25,.40):
             scen=[rates['v6'], min(1,rates['v6']+.10)]
             loss=[]
@@ -116,7 +116,7 @@ def evaluate(train, val, fields, cfg, frozen, protocol):
         sim={}
 
     if protocol=='rolling':
-        # Controlled worlds share rows/uniform draws across estimators.
+
         rng=np.random.default_rng(seed)
         u=rng.random(len(v)); rank=pd.Series(p).rank(pct=True).to_numpy()
         q=reconcile(p,v.mean(),1)

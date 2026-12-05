@@ -25,7 +25,7 @@ def bridge(A,b,ridge):
     A,b=np.asarray(A,float),np.asarray(b,float)
     if len(A)<A.shape[1]: return None,0.,np.nan
     s=np.linalg.svd(A,compute_uv=False); ratio=s[-1]/s[0] if s[0] else 0.
-    # Regularize against a constant mean, not zero; report fit residual separately from rank.
+
     P=ridge*len(A)*np.eye(A.shape[1]); h=np.linalg.solve(A.T@A+P,A.T@b+P@np.full(A.shape[1],b.mean()))
     return h,ratio,float(np.sqrt(np.mean((A@h-b)**2)))
 
@@ -36,7 +36,7 @@ def synthetic():
                             ('dependent',W,W,0),('proxy_drift',W,np.array([.28,.94]),0),('invisible',W,W,.10),('one_domain',W,W,0)]:
         v=u[:1] if name=='one_domain' else u
         a=(1-v)*w[0]+v*w[1]; b=(1-v)*Y[0]+v*Y[1]; t=(1-target)*wt[0]+target*wt[1]
-        # Direct proxy-outcome dependence, outside the latent-only structural model.
+
         if name=='dependent': b=b+.20*(a-.5)+.10*v**2
         h,s,e=bridge(np.c_[1-a,a],b,.0001); truth=(1-target)*Y[0]+target*Y[1]+shift
         if name=='dependent': truth+=.20*(t-.5)+.10*target**2
@@ -49,7 +49,7 @@ def days(p): return (pd.Period(p,freq='M')+1).days_in_month
 def proxy_fields(tr,va):
     hs=tr.NRO_MESES_ACTIVO_ENT_ULT60M.median(); recent=tr.RATIOSALDO_RCC_3M.median()
     def enc(f):
-        # Explicit missingness state for X; require binary W and Z observed for fitting.
+
         x=np.where(f.SALCAP_TOT_RCC.isna(),2,f.SALCAP_TOT_RCC>0).astype(int)
         w=f.NRO_MESES_ACTIVO_ENT_ULT60M.gt(hs).to_numpy(int)
         z=f.RATIOSALDO_RCC_3M.gt(recent).to_numpy(int)
@@ -80,7 +80,7 @@ def proxy_rates(training,target,y,domains,p,cfg,seed):
             diag.append(dict(method=kind,stratum=int(k),n_target=int(take.sum()),rows=len(A),domains=len(np.unique(g)),ratio=s,rmse=e,sensitivity_pp=delta,outside_unit=extrap,status=reason,
                              reason='one_domain' if np.unique(g).size<2 else 'support' if not support else 'rank' if s<cfg['min_singular_ratio'] else 'residual' if e>cfg['max_moment_rmse'] else 'range' if extrap else 'sensitivity' if delta>cfg['max_sensitivity_pp'] else 'accepted'))
             if reason=='accepted':pred[take]=h[ww[take]]
-        # Freeze composition to control for W-only allocation quality.
+
         methods[kind+'_bridge']=reconcile(p,float(np.clip(pred.mean(),.001,.999)),1)
     return methods,diag
 
@@ -114,7 +114,7 @@ def run(out):
                 out=dict(v7_same_reference=base,median=reconcile(a0,ref,q),ordinary_proxy=lr.predict_proba(np.column_stack((dz[0],dz[1],dz[3])))[:,1],
                          cloglog_no_offset=reconcile(intensity(vv+np.median(ai)),c0,q),cloglog_offset=reconcile(intensity(vv+np.median(daily)+np.log(D)),cD,q),
                          daily_only=reconcile(a0,float(np.median(normalized)),q))
-                # Segment daily intensity references: card-use status, no target labels.
+
                 status=lambda frame:np.where(frame.MTOUSO_TARJETA_RCC.isna(),2,frame.MTOUSO_TARJETA_RCC.gt(0)); hs=status(tr); ts=status(frame); seg=out['daily_only'].copy()
                 if q:
                     for val in (0,1):
@@ -125,7 +125,7 @@ def run(out):
             bank=predict(va.drop(columns=Y),True); gap=prev.loc[(protocol,month)]
             rows.append(k|gap.to_dict()); parts=list(partitions(len(va),20,fr['partition_seeds'])); sizes=np.bincount(parts[0][1])
             for name,a in bank.items():rows.append(k|dict(method=name,expected_lot_variance=pair_stats(a,truth,sizes)[1],**evaluate(truth,a,parts)))
-            # Same 128 partition seeds as the archived principal, but only aggregate baseline is available.
+
             for row in private_scores(truth,bank|{'ebm_cap':bank['v7_same_reference']},range(cfg['private_seed'],cfg['private_seed']+cfg['private_partitions'])):
                 if row['method']=='ebm_cap': continue
                 row['delta14_vs_replayed_v7']=row.pop('delta14'); row['beat_replayed_v7']=row.pop('beat_principal')

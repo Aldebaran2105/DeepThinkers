@@ -9,7 +9,7 @@ import sys
 from time import perf_counter
 
 sys.dont_write_bytecode = True
-# Imports establish the one-thread environment before loading numerical libraries.
+
 from last90_objective import (ARCHIVE, BOOK, DATA, FOLDS, FROZEN, HISTORY, INTEGER,
                               LIMA, PRIVATE, PROVENANCE, QUALITY, RATE_ARCHIVE, ROOT,
                               VIEWS, DESIGN, load_archives, load_json, make_basis,
@@ -32,7 +32,7 @@ RIDGE, TOL, MAX_CUTS = .1, .001, 100
 SOFT_SLOPE = 4.
 ARMS = ('row_hinge', 'q', 'kld', 'nkld')
 REFERENCE = 'ebm_cap_archive'
-MAX_MIB = 610  # <650 million bytes
+MAX_MIB = 610
 
 
 def guard(fit=False):
@@ -93,7 +93,7 @@ def separation(y, method):
         ordering = np.argsort(-z, axis=1, kind='stable')
         zs = np.take_along_axis(z, ordering, axis=1)
         ys = np.take_along_axis(y, ordering, axis=1)
-        # Stable partition places one class first while preserving score order within classes.
+
         positive_rank = np.argsort(-ys, axis=1, kind='stable')
         negative_rank = np.argsort(ys, axis=1, kind='stable')
         pa = prefix(np.take_along_axis(zs, positive_rank, axis=1))
@@ -104,7 +104,7 @@ def separation(y, method):
         rank = np.arange(n)
         np.put_along_axis(pred, np.take_along_axis(ordering, positive_rank, axis=1),
                           rank < tp[:, None], axis=1)
-        # The second permutation also contains positives at its tail; never overwrite positives.
+
         neg = np.zeros_like(z)
         np.put_along_axis(neg, np.take_along_axis(ordering, negative_rank, axis=1),
                           rank < fp[:, None], axis=1)
@@ -114,7 +114,7 @@ def separation(y, method):
 
 def selftest():
     rng = np.random.default_rng(2026)
-    # Include all-negative/all-positive bags, heterogeneous prevalences, and tied scores.
+
     for n in (1, 4, 8):
         y = rng.integers(0, 2, (8, n)).astype(float)
         y[:2] = np.array([[0], [1]])
@@ -304,7 +304,7 @@ def run(name):
         bank = models[hist]
         margins = {arm: b @ w[:-1] + w[-1] for arm, (w, _) in bank.items()}
         del b
-        # Target labels are accessed only for scoring after all model weights are fixed.
+
         y = labels[tgt]
         require(np.isclose(y.mean(), rates.loc[key, 'actual'], atol=1e-14, rtol=0), 'Truth rate mismatch')
         obs, rate_obs = score(key, margins, y, archive, float(rates.loc[key, 'rate']), seeds, k)

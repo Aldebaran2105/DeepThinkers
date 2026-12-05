@@ -167,7 +167,7 @@ def app(pool, size, repeats, seed, scenario):
             n1 = int(np.rint(prev * size))
             for _ in range(repeats):
                 score_sum = 0.
-                # Stresses change score distributions within each class, not the bag prevalence.
+
                 signs = rng.integers(2, size=2) if weights else None
                 for klass, n in enumerate((size - n1, n1)):
                     p = pool[source][klass][0]
@@ -263,7 +263,7 @@ def run(out):
             raise SystemExit('Line B runtime cutoff 18:30 Lima')
         allowed = np.isin(month, history)
         fit, ref_rows, cal, holdout = split_roles(month, labels, allowed)
-        # All predictor transformations are fitted on fit only. Do not refit on calibration rows.
+
         model = make_pipeline(SimpleImputer(strategy='median', add_indicator=True), StandardScaler(),
                               LogisticRegression(C=1., solver='lbfgs', max_iter=200))
         model.fit(features[fit], labels[fit])
@@ -298,7 +298,7 @@ def run(out):
                     pcc_test, actual = app(check_pool, size, TEST_REPETITIONS, SEED + 2, scenario)
                     for method, p in prediction_bank(pcc_test, maps, ref, by_month, prior).items():
                         e = p - actual
-                        # Equation 5 conditions on the true prevalence, not on the prediction.
+
                         conditional = [e[actual == x].mean() for x in np.unique(actual)]
                         synth.append(key | dict(bag_kind=bag_kind, size=size, scenario=scenario, method=method,
                                                 bags=len(e), mae_pp=100 * abs(e).mean(), bias_pp=100 * e.mean(),
@@ -315,7 +315,7 @@ def run(out):
                 offset = cap_cfg['weight'] * (raw - source_anchor)
                 macro[name] = source_anchor + np.clip(offset, -cap_cfg['cap'], cap_cfg['cap'])
                 capped[name] = abs(offset) >= cap_cfg['cap']
-            # First use of target labels for this fold: scoring only.
+
             truth = labels[target]
             actual = float(truth.mean())
             np.testing.assert_allclose(actual, anchor.loc[(protocol, m), 'actual_rate'], rtol=0, atol=1e-12)

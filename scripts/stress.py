@@ -45,7 +45,7 @@ def main():
         xx = x.copy()
         xx.loc[rng.random(n) < frac, cols] = value
         scenarios.append((name, xx, y, 20))
-    # Availability stress retrains on the permitted fields, rather than deeming a missing feed zero.
+
     reduced = [c for c in features if not ('_RCC' in c or c == 'ANTIGÜEDAD_SF')]
     reduced_model, reduced_vocab = fit_model('logistic', inputs(fit, reduced), fit[Y], CATS, cfg)
     results = {}

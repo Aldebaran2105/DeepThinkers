@@ -30,12 +30,12 @@ def moment_directions(cov,d,drifts,reg,lam):
     D=len(d); scale=max(np.trace(cov)/D,1e-10); A=cov+reg*scale*np.eye(D)
     diag=np.diag(np.diag(A)); out={'gls':normalized_direction(A,d),'diag':normalized_direction(diag,d)}
     if not len(drifts):return out|{'ellipsoid':out['diag'],'worst':out['diag']}
-    # Match drift shape to sampling scale; lambda is a stress parameter, not estimated temporal covariance.
+
     H=np.asarray(drifts); H=H*np.sqrt(np.trace(diag)/max(np.sum(H*H)/len(H),1e-12))
     out['ellipsoid']=normalized_direction(diag+lam*(H.T@H)/len(H),d)
     invd=solve(diag,d,assume_a='pos'); invh=solve(diag,H.T,assume_a='pos'); G=H@invh; a=H@invd
     def obj(p):
-        # For a simplex mixture of directional penalties, minimize d' A(p)^-1 d (maximizes constrained minimum).
+
         L=np.sqrt(np.maximum(lam*p,0)); b=L*a
         z=solve(np.eye(len(H))+(L[:,None]*G)*L,b,assume_a='pos'); x=invd-invh@(L*z)
         return d@x,-lam*(H@x)**2
@@ -66,7 +66,7 @@ def score_rates(s0,s1,st,rho):
 
 
 def fit_moments(x,y,month,g,rf,cfg):
-    # Use at most 40 moments (eight per view) to keep covariance estimation tractable.
+
     z=rf(x); bank={}
     for k in (-1,0,1,2,3,4):
         block=g==k if k>=0 else np.ones(len(g),bool); source=[]

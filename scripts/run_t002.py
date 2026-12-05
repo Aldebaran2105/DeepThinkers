@@ -32,7 +32,7 @@ def cuts(series, bins):
 
 
 def segment_diagnostics(months, fields, cfg):
-    # Same May scorer and same bins across June, July, August; May is excluded from the comparisons.
+
     fit = months[0]
     model, vocab = scorer(fit, fields, cfg)
     boundaries = cuts(pd.Series(score(model, vocab, fit, fields)), 10)
@@ -76,12 +76,12 @@ def compare_propensity(fit, val, fields, cfg):
     v = transformer.transform(prepare(inputs(val, fields), CATS, 'logistic', vocab))
     codes, months = pd.factorize(fit[DATE], sort=True)
     beta, offsets = fit_shared(x, fit[Y].to_numpy(), codes, cfg['C'], cfg['max_iter'])
-    # Same optimizer/tolerance in both arms: a one-month fit must be identical.
+
     vanilla, single = fit_shared(x, fit[Y].to_numpy(), np.zeros(len(fit), dtype=int),
                                  cfg['C'], cfg['max_iter'])
     ref_x, val_x = x @ beta, v @ beta
     robust_offset = float(np.median(offsets))
-    # Median over monthly residuals from a common, training-only reference offset.
+
     anchor = historical(fit, .5)
     expected = expit(ref_x + robust_offset)
     e_t = (fit.assign(residual=fit[Y].to_numpy()-expected).groupby(DATE).residual.mean())
@@ -138,8 +138,8 @@ def synthetic(fit, ref, val, fields, cfg):
     m, voc = scorer(fit, fields, cfg)
     source_scores, vp = score(m, voc, ref, fields), score(m, voc, val, fields)
     ry = ref[Y].to_numpy()
-    # EM requires a calibrated source score; fit Platt on an earlier reference,
-    # then apply the exact same transformation to both score vectors.
+
+
     intercept, slope = calibration(source_scores, ry)
     rp, vp = expit(intercept + slope * logits(source_scores)), expit(intercept + slope * logits(vp))
     rng = np.random.default_rng(cfg['seed'])
@@ -158,8 +158,8 @@ def synthetic(fit, ref, val, fields, cfg):
                             errors={n: dict(rate=r, error=float(r-y.mean()),
                                             mae=metrics(y,reconcile(vp,r,1),parts,k)['mae'])
                                     for n,r in guesses.items() if r is not None}))
-    # Controlled population: split the held-out reference independently; the target
-    # is sampled from a disjoint pool conditional on class, changing only its prior.
+
+
     order = rng.permutation(len(rp))
     rr, pool = np.array_split(order, 2)
     n = len(vp)

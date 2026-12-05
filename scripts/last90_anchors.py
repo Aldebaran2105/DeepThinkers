@@ -46,7 +46,7 @@ MAX_SPREAD = .04
 MIN_LIFT = {'posterior': .065, 'class_conditional': .06}
 EPS = 1e-10
 
-# In each fixed partition cell code = 2*first + second; 4 = either missing.
+
 CARD = 'MTOUSO_TARJETA_RCC'
 CARD_N = 'NROENT_USO_TARJ_RCC'
 CURRENT = 'NRO_CREDITOS_ACTUAL_ENT'
@@ -126,7 +126,7 @@ def cell_info(j, family):
     effect = (q[:, 0] - prior[:, None]) if family == 'posterior' else (q[:, 1] - q[:, 0])
     support = (masses.min(axis=0) >= MIN_MASS) & (j.sum(axis=1).min(axis=0) >= MIN_CELL)
     stable = support & (np.ptp(q, axis=0).max(axis=0) <= MAX_SPREAD)
-    stable[-1] = False  # do not infer a financial region from unknown status
+    stable[-1] = False
     pos = stable & (effect.min(axis=0) >= MIN_LIFT[family])
     neg = stable & (effect.max(axis=0) <= -MIN_LIFT[family])
     if family == 'posterior':
@@ -152,7 +152,7 @@ def fit(codes, y, groups, context, discovery):
                                             positive=bool(p[i]), negative=bool(n[i])) for i in range(K))
         pos, neg, *_ = candidates[best]
         cal = raw[best][:, 1]
-        # The independent calibration sample must support each selected region.
+
         significant_support = cal.sum(axis=1).min(axis=0) >= MIN_CELL // 2
         _, hi = envelope(cal, family, PAD)
         pos, neg = pos & significant_support, neg & significant_support
@@ -191,12 +191,12 @@ def bounds(family, mode, m, lo, hi, pos, neg):
         return (0. if mode == 'negative' else lower, 1. if mode == 'positive' else upper)
     rows = list(zip(hi[0]-m, hi[1]-hi[0]))
     if mode != 'bilateral':
-        # Do not reinterpret an ambiguous slope as evidence in the other direction.
+
         sign = 1 if mode == 'positive' else -1
         return affine_bounds([(a, b) for a, b in rows if sign*b > EPS])
 
-    # Eliminate q_j = P(Y=1,R=j) exactly. Interval lower endpoints are max of
-    # two affine expressions; upper endpoints are min. Unselected mass is free.
+
+
     L = [((0., l1), (mj-u0, u0)) for mj, l1, u0 in zip(m, lo[1], hi[0])]
     U = [((0., u1), (mj-l0, l0)) for mj, u1, l0 in zip(m, hi[1], lo[0])]
     rows = [(au-al, bu-bl) for ls, us in zip(L, U) for al, bl in ls for au, bu in us]
@@ -260,8 +260,8 @@ def analytic():
                               .35, a, a, pos, neg))
     out.extend(synthetic_rows('class_conditional', 'inconsistent_joint_mass',
                               np.array([.30, .40, .30]), .40, a, a, pos, neg))
-    # All independent mixture intervals overlap, but they cannot allocate both classes
-    # to distinct cells at once: exact elimination must find the joint contradiction.
+
+
     lo = np.array([[.25, 0., 0., .05], [.05, 0., .15, .25]])
     hi = np.array([[.35, .15, .55, .65], [.45, .50, .25, .30]])
     bad_m = np.array([.35, .21, .31, .13])
@@ -274,7 +274,7 @@ def analytic():
     out.extend(synthetic_rows('posterior', 'exact_covariate_shift', m, qm, q, q, pos, neg))
     out.extend(synthetic_rows('posterior', 'same_marginal_hidden_shift', m,
                               (m @ np.minimum(q[0]+.40, 1.)), q, q, pos, neg))
-    # Check known algebraic endpoints, paired worlds and falsification before history.
+
     vals = {(r['family'], r['world'], r['mode']): r for r in out}
     b = lambda f, w: vals[f, w, 'bilateral']
     assert abs(b('class_conditional', 'exact_label_shift')['lower']-truth) < EPS
@@ -409,7 +409,7 @@ def run(out):
         bank = {'median_uniform': reference}
         pending = []
         for family, spec in model.items():
-            code = codes[spec['region']][te]  # target marginal only
+            code = codes[spec['region']][te]
             m = np.bincount(code, minlength=K) / len(code)
             synthetic.extend(key | row for row in fixture_synthetic(family, spec, m, reference))
             for pad, (lo, hi) in spec['env'].items():
@@ -443,7 +443,7 @@ def run(out):
                         bank[f'{family}_{mode}'] = guarded
                         bank[f'{family}_{mode}_diagnostic'] = projected
 
-        # Labels of this outer target first enter diagnostics after fixing the bank.
+
         truth = y[te]
         rate = truth.mean()
         champ_rate = ref_fold.loc[(ref_fold.protocol == protocol) & (ref_fold.month == month), 'rate'].item()

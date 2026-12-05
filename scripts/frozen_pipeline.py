@@ -52,7 +52,7 @@ def count(bundle, frame, labels, k):
 
 
 def inference(args):
-    # joblib is only for trusted, locally produced artifacts.
+
     bundle = joblib.load(args.artifact)
     frame = read_frame(args.input, bundle['features'], CATS, False)
     require(frame[DATE].dt.strftime('%Y-%m').eq(bundle['target_month']).all(), 'Corte incompatible con el artefacto')

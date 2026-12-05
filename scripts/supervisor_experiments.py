@@ -14,8 +14,8 @@ def covering(out):
     import pandas as pd
     data = pd.read_csv('experiments/autonomous_final_loop/indistinguishable_worlds.csv')
     assert len(data) == 5
-    # In a continuum, K intervals of radius rho cover at most 2*K*rho.
-    # This is an oracle lower bound, not an official scoring rule or an optimizer.
+
+
     for k in (1, 2, 3):
         data[f'oracle_lower_k{k}'] = data.min_worst_mae/k
     data.to_csv(out/'bounds.csv', index=False)

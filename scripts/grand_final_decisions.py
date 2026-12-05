@@ -12,7 +12,7 @@ def losses(capacity, demand, under, over):
 
 
 def choose(demand, weights, under, over):
-    # Exact for integer capacity: convex expected and worst-case piecewise linear losses.
+
     capacities = np.arange(int(np.ceil(max(demand)))+1)
     table = losses(capacities[:, None], demand, under, over)
     regrets = table-table.min(axis=0)
@@ -20,7 +20,7 @@ def choose(demand, weights, under, over):
 
 
 def allocate(demand, weights, value, cost, limit, budget):
-    # Separable declining expected marginal utility, unit capacity; deterministic tie handling.
+
     x = np.zeros(len(limit), dtype=int)
     for _ in range(budget):
         marginal = (weights @ np.clip(demand-x, 0, 1))*value-cost
@@ -37,7 +37,7 @@ def simulate(out, cfg):
     observed = data.xs('v7', level='method').actual_rate
     month_actual = observed.xs('rolling').to_dict()
     june_diag = json.loads((prev/'rolling-2025-06.json').read_text())['diagnostic']
-    # June rolling has one source (May); transported anchor can differ from May prevalence.
+
     hist_table = pd.read_csv('experiments/grand_final/historical_prevalence.csv').set_index('month')
     hist = hist_table.rate.to_dict()
     assert np.isclose(hist['2025-05'], 0.1815592896867405)

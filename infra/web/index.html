@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="dark">
+  <title>Operación de sedes · DeepThinkers</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="config.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Ir al contenido</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./" aria-label="Inicio de DeepThinkers">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+        DeepThinkers
+      </a>
+      <div class="session" id="session" hidden>
+        <span id="organization" class="organization"></span>
+        <button id="logout" class="button button-secondary" type="button">Cerrar sesión</button>
+      </div>
+    </div>
+  </header>
+  <main id="main" class="page" tabindex="-1">
+    <section id="sign-in" class="sign-in panel" aria-labelledby="sign-in-title">
+      <p class="section-label">Gerencia comercial</p>
+      <h1 id="sign-in-title">Operación de sedes</h1>
+      <p class="muted">Consulta el aforo y planifica la cobertura de personal de tu organización.</p>
+      <button id="login" class="button button-primary" type="button" disabled>Ingresar con mi cuenta</button>
+      <p class="feedback" id="auth-message" role="status" aria-live="polite"></p>
+    </section>
+
+    <div id="dashboard" hidden>
+      <div class="intro">
+        <div>
+          <p class="section-label">Gerencia comercial</p>
+          <h1>Operación de sedes</h1>
+          <p class="muted">Aforo y cobertura de personal en tu organización.</p>
+        </div>
+        <div class="actions">
+          <button id="refresh" class="button button-secondary" type="button">Actualizar</button>
+          <button id="new-branch" class="button button-primary" type="button">Agregar sede</button>
+        </div>
+      </div>
+      <p id="dashboard-message" class="feedback" role="status" aria-live="polite"></p>
+
+      <dl class="metrics" aria-label="Resumen de la operación">
+        <div class="metric"><dt>Sedes registradas</dt><dd id="total-branches">—</dd></div>
+        <div class="metric"><dt>Sedes sin cupo</dt><dd id="full-branches">—</dd></div>
+        <div class="metric"><dt>Sin lectura de aforo</dt><dd id="unreported-branches">—</dd></div>
+        <div class="metric"><dt>Puestos por cubrir</dt><dd id="staff-gap">—</dd></div>
+      </dl>
+
+      <section class="section" aria-labelledby="branches-title">
+        <div class="section-heading">
+          <h2 id="branches-title">Aforo por sede</h2>
+          <p class="muted">Últimas lecturas recibidas de la ticketería.</p>
+        </div>
+        <div id="branch-list" class="branch-list" aria-busy="false"></div>
+      </section>
+
+      <section class="section panel" aria-labelledby="portfolio-title">
+        <div class="section-heading">
+          <h2 id="portfolio-title">Demanda de crédito</h2>
+          <p class="muted">Estimación agregada para planificar la atención comercial.</p>
+        </div>
+        <div id="portfolio-result" aria-live="polite" aria-busy="false"></div>
+      </section>
+
+      <section class="section panel" aria-labelledby="allocation-title">
+        <div class="section-heading">
+          <h2 id="allocation-title">Asignación de personal</h2>
+          <p class="muted" id="cost-help">Agrega trabajadores disponibles e indica un costo entero no negativo por sede. Usa la misma unidad de costo en toda la propuesta. Deja en blanco los destinos no permitidos.</p>
+        </div>
+        <form id="allocation-form" aria-describedby="cost-help">
+          <div class="table-wrap" tabindex="0" aria-label="Costos de traslado por trabajador y sede">
+            <table>
+              <thead id="worker-head"></thead>
+              <tbody id="worker-rows"></tbody>
+            </table>
+          </div>
+          <div class="actions form-actions">
+            <button id="add-worker" class="button button-secondary" type="button">Agregar trabajador</button>
+            <button id="run-allocation" class="button button-primary" type="submit">Calcular propuesta</button>
+          </div>
+        </form>
+        <form id="lookup-form" class="lookup-form">
+          <label for="lookup-id">Consultar una propuesta guardada</label>
+          <div class="actions lookup-actions">
+            <input id="lookup-id" name="allocation_id" placeholder="Código de propuesta" maxlength="32" pattern="[a-fA-F0-9]{32}" required>
+            <button class="button button-secondary" type="submit">Consultar</button>
+          </div>
+        </form>
+        <p id="allocation-message" class="feedback" role="status" aria-live="polite"></p>
+        <div id="allocation-result" class="result" hidden></div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="branch-dialog" aria-labelledby="branch-dialog-title">
+    <form id="branch-form">
+      <h2 id="branch-dialog-title"></h2>
+      <div class="form-grid">
+        <label>Código de sede<input name="branch_id" maxlength="64" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,63}" required></label>
+        <label>Nombre<input name="name" maxlength="100" required></label>
+        <label>Aforo máximo<input name="capacity" type="number" min="1" max="100000" step="1" required></label>
+        <label>Personal en turno<input name="staff_on_duty" type="number" min="0" max="10000" step="1" required></label>
+        <label>Personal objetivo<input name="desired_staff" type="number" min="0" max="10000" step="1" required></label>
+      </div>
+      <p id="branch-message" class="feedback" role="status" aria-live="polite"></p>
+      <div class="actions form-actions">
+        <button class="button button-secondary close-dialog" type="button">Cancelar</button>
+        <button class="button button-primary" type="submit">Guardar sede</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="ticket-dialog" aria-labelledby="ticket-dialog-title">
+    <form id="ticket-form">
+      <h2 id="ticket-dialog-title">Simular lectura de ticketería</h2>
+      <p id="ticket-branch" class="muted"></p>
+      <label>Personas en sede<input name="occupancy" type="number" min="0" max="100000" step="1" required></label>
+      <p id="ticket-message" class="feedback" role="status" aria-live="polite"></p>
+      <div class="actions form-actions">
+        <button class="button button-secondary close-dialog" type="button">Cancelar</button>
+        <button class="button button-primary" type="submit">Enviar lectura</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

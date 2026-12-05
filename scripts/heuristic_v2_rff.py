@@ -33,8 +33,8 @@ def run():
     rows=[]; rates=[]; bags=[]
     for hist in dict.fromkeys(tuple(sorted(set(mo[tr]))) for _,_,tr,_ in grid):
         jobs=[j for j in grid if tuple(sorted(set(mo[j[2]])))==hist]; tr=jobs[0][2]; src=f.loc[tr]; yy=src[Y].to_numpy(); mm=mo[tr].to_numpy(); rng=np.random.default_rng(1729)
-        # Disjoint reference and APP rows within each source×label. Official-style full
-        # source references are separately replayed at each outer destination.
+
+
         select=np.ones(len(src),bool); pools={}
         for m in hist:
             for c in (0,1):

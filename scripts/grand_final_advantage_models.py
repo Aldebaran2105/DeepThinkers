@@ -40,7 +40,7 @@ def controls():
         p = profile(obs,f,GRID,0)
         assert np.isclose(GRID[p.argmin()],r)
         assert np.isclose(obs @ responsibilities(np.log(f.T),r),r)
-        # Same X, different actual Y; the observational profiles must be identical.
+
         yield dict(case='label_shift', actual=r, identified=GRID[p.argmin()])
         yield dict(case='identical_x_changed_y', actual=r+.10, identified=GRID[p.argmin()])
 
@@ -106,7 +106,7 @@ def run(out):
                 stability.append(key|dict(seed=other_seed,soft_l1=np.abs(pz[:,left]-az[:,right]).sum(axis=1).mean(),
                                           hard_agreement=(pz[:,left].argmax(1)==az[:,right].argmax(1)).mean()))
             ph=base.predict_proba(a); theta=np.stack([(ph[y==c].sum(0)+.5)/(sum(y==c)+ph.shape[1]/2) for c in (0,1)])
-            # Soft GMM representation: independent diagnostic; soft counts here are not a multinomial likelihood.
+
             soft_rate=float(np.clip((pz.mean(0)-theta[0])@(theta[1]-theta[0])/max(np.sum((theta[1]-theta[0])**2),1e-12),0,1))
             joint=[gmm(a[y==c],seed,cfg['components'],cfg['max_rows']) for c in (0,1)]
             logdens=lambda arr: np.column_stack([m.score_samples(arr) for m in joint])
@@ -117,7 +117,7 @@ def run(out):
             prior_rate=None
             for center in [anchor,.28]:
                 for scale in cfg['prior_scales']:
-                    # Tempered likelihood, to make dependence on effective information transparent.
+
                     prior=t.logpdf(GRID[1:-1],df=3,loc=center,scale=scale)
                     for eff in (1,20,len(z)):
                         posterior=softmax(prior-eff*(nll-nll.min()))

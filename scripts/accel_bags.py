@@ -25,7 +25,7 @@ def fold(tr,va,fields,v7,seed,seeds,cfg):
     beta,alpha=fit_shared(a[train],y[train],g[train],c=v7['C']); z=b@beta
     h=np.bincount(g,weights=y)/np.bincount(g); r=controlled_rate(h,np.array([expit(z+t).mean() for t in alpha]),w,.005,.12)
     raw=expit(z+np.median(alpha)); folds=list(partitions(len(va),20,seeds))
-    # An honest score map: fit on 70%; the score histogram learner uses the other 30%.
+
     s,t=expit(a@beta+np.median(alpha)),raw
     bins=cfg['histogram_bins']; grid=np.quantile(s[train],np.linspace(0,1,bins+1)[1:-1]); eye=np.eye(bins,dtype='f')
     rows=[]; times=[]; aux=[]
@@ -37,8 +37,8 @@ def fold(tr,va,fields,v7,seed,seeds,cfg):
         rows.append(dict(method=name,family='Cuantificación neuronal de bolsas',**evaluate(yt,reconcile(raw,chosen,w),folds)))
         valid=held if learned else train
         control=[tuple(x[valid[(g[valid]==m)&(y[valid]==j)]] for j in (0,1)) for m in np.unique(g)]
-        # Control is honest for Deep Sets. Histogram control shares base scorer training;
-        # exclude it from source simulation rather than labelling it validation.
+
+
         if learned:
             xx,yy=draw(np.random.default_rng(seed+1),control,300,cfg['bag_size'],cfg['simulated_rate_bounds'])
             err=float(abs(model.predict(xx)-yy).mean())

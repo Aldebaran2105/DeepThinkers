@@ -102,7 +102,7 @@ def run(line, out=None):
                     bank[k] = reconcile(expit(model.predict(dest[groups[k]],raw_score=True)),rate,1)
                 if line=='a':
                     e = bank['e']; bank.update(fusion3=(p+fe+e)/3, e50=(p+e)/2)
-                    # Persist only locally, for later ablations/integration, never as predictors.
+
                     np.savez(out/file,e=e,row=idx)
                     for u,v in combinations(('ebm_cap','lgb_fixed_effects','e'),2):
                         er = [truth-bank[k] for k in (u,v)]

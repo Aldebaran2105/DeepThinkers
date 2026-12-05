@@ -30,7 +30,7 @@ def main():
     merged['rank_flip_6_14']=(merged.mae6-merged.mae6_v6)*(merged.mae14-merged.mae14_v6)<0
     merged['rank_flip_6_20']=(merged.mae6-merged.mae6_v6)*(merged.mae20-merged.mae20_v6)<0
     quality=s[s.scenario.isin(['mask6_exact','income_half','block_ent','scale_income','outlier','unknown','mcar10'])]
-    # Quality perturbations have equal row counts and lot counts across arms.
+
     fault=quality.groupby('method').mae.mean(); worst=quality.groupby('method').mae.max()
     master=fs[fs.protocol.eq('rolling')].pivot(index='method',columns='month',values='mae')
     master.columns=['MAE_Jun','MAE_Jul','MAE_Aug']; months=master.columns.tolist()
@@ -48,7 +48,7 @@ def main():
         &(master.quality_stress_MAE<=(1-cfg['selection_min_stress_improvement'])*ref.quality_stress_MAE))
     rank=master[master.eligible].sort_values('J')
     selected=str(rank.index[0]) if len(rank) else None
-    # If none passes, freeze one operational challenger, explicitly not recommended for upload.
+
     challenger=str(master.loc[['v7_simple','v7_full','guard_only']].sort_values('J').index[0])
     decision=dict(selected=selected,challenger=challenger,thresholds={k:v for k,v in cfg.items() if k.startswith('selection_')})
     for name,d in [('experiment_master',master.reset_index()),('fold_metrics',fs),('stress',s),('paired',paired),('partition',merged)]:

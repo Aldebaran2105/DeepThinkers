@@ -79,7 +79,7 @@ def check_budget(fitting=False):
 
 
 def history():
-    # Chunking caps CSV parser transients. No ID, other feature, test or lot file is read.
+
     types = {DATE: 'string', Y: 'int8', **dict.fromkeys(FIELDS, 'float64')}
     chunks = []
     for part in pd.read_csv(TRAIN, usecols=[DATE, Y, *FIELDS], dtype=types,
@@ -168,7 +168,7 @@ def side_estimates(counts, refs, acceptance, rng, reps=REPS, min_ref=MIN_REF):
     kappa, binding = zip(*(max_mixture(f, h[j], active[j]) for j in (0, 1)))
     out = {'plain': (np.array(kappa), binding)}
     for name, a in acceptance.items():
-        # Deterministic expected retained cell counts and true rejection sampling.
+
         q, b = zip(*(max_mixture(f * a[j], h[j], active[j]) for j in (0, 1)))
         retained = rng.binomial(counts, a, size=(reps, *refs.shape)) / n
         draws = np.stack([[max_mixture(z[j], h[j], active[j])[0] for j in (0, 1)] for z in retained])
@@ -193,7 +193,7 @@ def expanded_bound(target, refs, acceptance=None, min_ref=MIN_REF):
 def ceilings(cal_by_month):
     pool = cal_by_month.sum(axis=0)
     totals = pool.sum(axis=0)
-    # Each occupied supported cell is an a priori region, NOT a chosen stable anchor.
+
     tight = np.divide(pool, totals, where=totals >= MIN_POST,
                       out=np.ones(pool.shape, dtype=float))
     n = cal_by_month.sum(axis=1, keepdims=True)
@@ -210,7 +210,7 @@ def interval(k):
 
 def fitted_view(frame, names, design, calibrate, references, te, months, source_months, rng):
     check_budget(fitting=True)
-    # No access to evaluation outcomes in this function.
+
     rows = np.concatenate([calibrate, references, te])
     code, cuts = make_cells(frame, names, design, rows)
     zcal, zref, zte = np.split(code, [len(calibrate), len(calibrate) + len(references)])
@@ -226,7 +226,7 @@ def fitted_view(frame, names, design, calibrate, references, te, months, source_
         lo, hi = interval(est[m][0])
         lo_x, hi_x = interval(est[f'{m}_expanded95'][0])
         require(lo_x <= lo+1e-12 and hi_x >= hi-1e-12, 'Sampling expansion narrowed interval')
-    # The fixed micro allocation is NOT used by MPE. Equal-view mean log density ratio.
+
     density = (refs + 1) / (refs.sum(axis=1, keepdims=True) + CELLS)
     log_ratio = np.log(density[1] / density[0])[zte]
     return zte, target, refs, alpha, est, log_ratio, cuts
@@ -265,7 +265,7 @@ def diagnostics(key, view, payload, y):
                 for q, value in zip(('p05', 'p50', 'p95'), values[3][:, j]):
                     item[f'mc_kappa_{q}_{side}'] = value
         r.append(item)
-    # Post-label distance to transported class references, not used for rates.
+
     tv = .5 * np.abs(real / real.sum(axis=1, keepdims=True) - refs / refs.sum(axis=1, keepdims=True)).sum(axis=1)
     return r, key | dict(view=view, class_tv_neg=tv[0], class_tv_pos=tv[1],
                          target_supported_mass=float(counts[cells].sum()/counts.sum()))
@@ -275,18 +275,18 @@ def estimate_points(views, anchor, weight, cap):
     joint = {m: np.min([v[4][m][0] for v in views.values()], axis=0) for m in next(iter(views.values()))[4]}
     def mid(m):
         lo, hi = interval(joint[m])
-        # For empty intervals, no midpoint of a feasible set exists. Keep this rule explicit.
+
         return (lo + hi) / 2 if lo <= hi else anchor
 
     lo, hi = interval(joint['tight_proxy'])
     raw = {'plain_mid_heuristic': mid('plain'), 'tight_pos_point': hi, 'tight_neg_point': lo,
-           # Fixed arithmetic reconciliation of two candidate points, even if they disagree.
+
            'tight_two_side_point': (lo + hi) / 2}
     for view, obj in views.items():
         lo, hi = interval(obj[4]['tight_proxy'][0])
         raw[f'tight_{view}_point'] = (lo + hi) / 2
     s_lo, s_hi = interval(joint['slack_proxy'])
-    # Decision rule contingent on an uncertified envelope; no identified point asserted.
+
     raw['slack_project_heuristic'] = float(np.clip(anchor, s_lo, s_hi)) if s_lo <= s_hi else anchor
     points = {'v7_rate_compact_micro': (anchor, anchor, False)}
     for name, p in raw.items():
@@ -323,8 +323,8 @@ def synthetics(seed):
     pure = np.array([[.7, .3, 0], [0, .3, .7]])
     overlap = np.array([[.60, .35, .05], [.10, .30, .60]])
     f0 = np.array([1-r, r]) @ overlap
-    # Same mixture, exact same stale observed H references + prior information, two truths.
-    # The negative target distribution absorbs the rate shift while H+ is unchanged.
+
+
     r2 = .12
     drift_n = np.stack([(f0-r2*overlap[1])/(1-r2), overlap[1]])
     shifted = np.array([[.40, .35, .25], [.80, .15, .05]])
@@ -359,7 +359,7 @@ def synthetics(seed):
                 if method == 'sumpe':
                     np.testing.assert_allclose([lo, hi], [r, r], atol=1e-12)
             estimates, sampled, expanded = [], [], []
-            # Same sample sizes in every world: only assumptions change.
+
             np_rand = np.random.default_rng(seed)
             for _ in range(SYNTH_REPS):
                 x = np_rand.multinomial(6000, f)
@@ -419,7 +419,7 @@ def run(out):
         joint, points = estimate_points(fit, anchor, cap['weight'], cap['cap'])
         alloc = expit(np.mean([v[5] for v in fit.values()], axis=0))
         pdict = {name: reconcile(alloc, vals[1], 1) for name, vals in points.items()}
-        # Only now unseal target labels for evaluation.
+
         y = frame[Y].iloc[te].to_numpy()
         truth = float(y.mean())
         champion = b.loc[p, m, 'ebm_cap']

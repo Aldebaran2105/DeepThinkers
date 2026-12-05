@@ -62,7 +62,7 @@ def fit_residual(features, y, prediction):
     require(np.isfinite(edges).all(), 'OOT prototype features lack support')
     membership = prototypes(features, edges)
     p = reconcile(prediction, float(y.mean()), 1)
-    # Logistic score divided by local Fisher information plus a fixed shrinkage prior.
+
     info = membership.T @ (p * (1-p))
     local = (membership.T @ (y-p)) / (info + LOCAL['prior_information'])
     return edges, local
@@ -160,8 +160,8 @@ def run(out):
             status = 'single_source' if len(hist) == 1 else 'quality_guard' if not w else 'no_eligible_oot'
         require(abs(challenger.mean()-rate) < 1e-12 and (used or np.array_equal(challenger, champ)), 'Macro or fallback changed')
 
-        # Outer labels enter only after both operational predictions are fixed. A correction
-        # saved below can only be consumed later, if the whole fold is in that outer history.
+
+
         y = frame.loc[te, Y].to_numpy()
         bank = {'ebm_cap': champ, LOCAL['method']: challenger}
         lot_sets = list(partitions(len(y), frozen['competition']['lots'], frozen['partition_seeds']))

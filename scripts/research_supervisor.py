@@ -173,7 +173,7 @@ class Supervisor:
                  'Elige un trabajo no ejecutado y justifica qué falsaría su hipótesis; si ninguno tiene sentido usa review. ')
                  +'No uses herramientas. Devuelve exclusivamente JSON con job y reason (máximo 900 caracteres). '
                  +'Opciones: '+json.dumps(allowed)+'\nResultados agregados verificados: '+json.dumps(self.results))
-        # The final review is a new session, as are retries; no session continuation flags.
+
         for retry in range(self.args.retries+1):
             self.check()
             if self.calls>=self.args.max_calls: raise InterruptedError('Presupuesto de invocaciones agotado')

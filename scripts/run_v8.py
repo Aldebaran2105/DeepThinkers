@@ -130,7 +130,7 @@ def trend_forecasts(rates, months, target, damping):
 
 
 def bayesian(rates,scale):
-    # Monthly logit rates are observations; fixed Student-t innovation scale, no n_rows multiplier.
+
     x=np.linspace(-4,0,501); y=logit(rates); a=norm.logpdf(x,loc=logit(.20),scale=.75)
     ll=t.logpdf((y[:,None]-x)/scale,df=4).sum(axis=0)
     w=np.exp(a+ll-(a+ll).max()); w/=w.sum()

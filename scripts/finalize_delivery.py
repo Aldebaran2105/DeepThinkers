@@ -36,7 +36,7 @@ def main():
         x,y=Path(original['candidates'][key]['path']),Path(replication['candidates'][key]['path'])
         require(sha(x)==sha(y)==original['candidates'][key]['sha256'], 'Los conteos enteros difieren')
         validate_csv(x,template,mapping); validate_csv(y,template,mapping)
-    # Confirm study spans three rolling and two embargo folds before freezing.
+
     master=pd.read_csv(a.benchmark/'experiment_master.csv')
     ref=master[(master.phase=='T008')&master.method.isin(['v6','median_uniform'])&master.validation_protocol.isin(['rolling','embargo'])]
     cols=['MAE_Jun','MAE_Jul','MAE_Aug','mean_MAE','median_MAE','worst_MAE','J','stress_score']

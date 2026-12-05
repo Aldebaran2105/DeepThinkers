@@ -39,7 +39,7 @@ FOLDS = [('rolling', m) for m in HISTORY[1:]] + [('embargo', m) for m in HISTORY
 ARMS = ('rf', 'qeb', 'cqb', 'hybrid', 'hybrid_stable')
 SEED = 2026
 TREES, DEPTH, MIN_LEAF = 16, 5, 150
-BINS = 34  # 31 quantiles + a zero cut + one finite bin above the last + missing
+BINS = 34
 MAX_FEATURES = 3
 LIMA = timezone(timedelta(hours=-5))
 STOP = datetime(2026, 12, 4, 17, 10, tzinfo=LIMA)
@@ -282,7 +282,7 @@ def adjust(target, calib, y, threshold):
 
 
 def checks():
-    # Hard-majority balance favors a smaller positive leaf; Gini favors a different cut.
+
     y = np.repeat([1, 0, 1, 0, 1, 0], [2, 1, 2, 5, 2, 40]).astype(np.int8)
     x = np.repeat([1, 2, 3], [3, 7, 42]).reshape(-1, 1).astype(np.uint8)
     g = np.zeros_like(y)
@@ -349,7 +349,7 @@ def summarize(scores, rates, ebm_rates):
     keys = ['protocol', 'month', 'panel', 'mode', 'method']
     fields = ['mae14', 'mae20', 'int_mae14', 'int_mae20']
     fold = scores.groupby(keys, sort=False)[fields].mean().reset_index()
-    # Continuous EBM MAE20 uses frozen seeds, per the rate panel; no paired values available.
+
     for key, value in ebm_rates['mae'].items():
         pick = ((fold.protocol == key[0]) & (fold.month == key[1]) & (fold.panel == 'frozen')
                 & (fold['mode'] == 'operational') & (fold.method == REF))
@@ -421,7 +421,7 @@ def run():
         edges, bank, calibrations, fit_started = models[hist]
         target_x = bins_apply(x, target, edges)
         available = {m: predict(bank[m], target_x) for m in ARMS}
-        # Outer labels first accessed after the model and ACC calibration are fixed.
+
         grow_rate = float(y[grow].mean())
         estimates = {m: adjust(p, calibrations[m], y[cal], grow_rate) for m, (p, _) in available.items()}
         truth = y[target]

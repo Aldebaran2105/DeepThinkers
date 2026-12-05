@@ -104,8 +104,8 @@ def fit(x, y, groups, cfg, arm, seed):
             bce = F.binary_cross_entropy_with_logits(logits, yy[rows])
             loss, alignment = bce, torch.zeros(())
             if active and epoch >= cfg['warmup_epochs']:
-                # Independent, domain-balanced alignment minibatch. Conditional arms
-                # balance both classes; marginal baselines retain each month's prior.
+
+
                 samples = np.concatenate([rng.choice(cell, cfg['align_per_cell'], replace=True)
                                           for group in cells for cell in group])
                 zs = model.encode(xx[samples]).reshape(len(cells), len(doms),

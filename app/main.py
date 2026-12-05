@@ -78,7 +78,7 @@ def start_run(payload: dict | None = Body(default=None)):
 
     try:
         run_id = store.create_run(RUNS_ROOT, method)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         _semaphore.release()
         raise HTTPException(500, f"no se pudo registrar la corrida: {exc}") from exc
 
@@ -95,7 +95,7 @@ def start_run(payload: dict | None = Body(default=None)):
                 RUNS_ROOT, run_id, status="succeeded", stage="done", progress=100,
                 result=json.dumps(result, ensure_ascii=False),
             )
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             store.update_run(
                 RUNS_ROOT, run_id, status="failed", stage="error", progress=100,
                 error=f"{type(exc).__name__}: {exc}",

@@ -38,7 +38,7 @@ FOLDS = [('rolling', m) for m in ('2025-06', '2025-07', '2025-08')] + [
 SHRINK = .15
 SOBOL_POWER = 18
 INDEPENDENT_MASS = .02
-PROFILE_SLACK = .0001  # mean log-likelihood loss, sensitivity scale only; not a CI
+PROFILE_SLACK = .0001
 LIMA = timezone(timedelta(hours=-5))
 
 
@@ -142,7 +142,7 @@ def pair_fit(f, h):
     f0, f1 = f
     gap = f1 - f0
     if np.max(abs(gap)) < 1e-14:
-        p = .5  # label unidentifiable, point is just the center of a flat likelihood
+        p = .5
     else:
         score = lambda p: h @ (gap / ((1 - p) * f0 + p * f1))
         p = 0. if score(0.) <= 0 else 1. if score(1.) >= 0 else brentq(score, 0., 1.)

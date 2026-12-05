@@ -25,7 +25,7 @@ def main():
                 def code(f):
                     a=f[cols]; return np.where(a.isna(),2,a.gt(cut)) @ (3**np.arange(len(cols)))
                 s,t=code(tr),code(va)
-                # Source-only coarsening: merge <1% source cells into the modal cell.
+
                 h=histogram(s,k); mapping=np.where(h<.01,h.argmax(),np.arange(k))
                 views[name]=tuple(histogram(z,k) for z in (mapping[s[y==0]],mapping[s[y==1]],mapping[t]))
             sets=list(views.values())

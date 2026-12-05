@@ -94,7 +94,7 @@ class ResearchV2(Supervisor):
                 policy=[dict(action='tool.use',resource='*',effect='deny')]
                 policy.extend(dict(action='tool.use',resource='webfetch:'+url,effect='allow') for url in LITERATURE)
                 permissions=[dict(action='*',resource='*',effect='deny')]
-                # These are project-local restrictions; never auto-approve or change global settings.
+
                 permissions.extend(dict(action='webfetch',resource=url,effect='allow') for url in LITERATURE)
                 (cwd/'opencode.json').write_text(json.dumps(dict(policies=policy,permissions=permissions)),encoding='utf-8')
                 try:

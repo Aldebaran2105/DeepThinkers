@@ -85,7 +85,7 @@ def links(groups,scores,tags):
             for form in ['additive','multiplicative','logistic','logistic_slope','cloglog','segment_shrunk']:
                 pred=np.full(len(y),np.nan)
                 if form=='segment_shrunk':
-                    # Other rows of the same segment are allowed only in this retrospective interaction diagnostic.
+
                     from sklearn.model_selection import StratifiedKFold
                     for tr,te in StratifiedKFold(2,shuffle=True,random_state=2026).split(p,y):
                         f,_=fit_link(p[tr],y[tr],'logistic_slope'); q=f(p)

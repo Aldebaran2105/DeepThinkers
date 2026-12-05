@@ -16,12 +16,12 @@ def main():
     a=p.parse_args()
     m=json.loads(a.manifest.read_text())
     base=m['candidates']['v6']['prevalence']
-    size=m['candidates']['v6']['mean']/base  # approximately one balanced lot
+    size=m['candidates']['v6']['mean']/base
     offsets=np.array([-.02,0,.03,.10])
     scenarios=np.clip(base+offsets,0,1)
     sigma=np.sqrt(size*scenarios*(1-scenarios))
     def risk(q):
-        # Gaussian binomial approximation, deliberately independent of official labels.
+
         d=np.abs(q-scenarios)*size
         return 2*sigma*norm.pdf(d/sigma)+d*(2*norm.cdf(d/sigma)-1)
     lo,hi=scenarios[[0,-1]]

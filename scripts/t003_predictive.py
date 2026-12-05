@@ -94,7 +94,7 @@ def main():
             month=int(label[-2:]); a=pd.concat([groups[int(k[5:7])] for k in d['propensity']['offsets']]); b=groups[month]; y=b[Y].to_numpy()
             p=reconstruct(a,b,fields,d['propensity']); metric=monthly_metrics(y,p)
             assert abs(metric['mae']-d['scores']['shared']['mae'])<1e-8
-            # Independent absolute-count loop, same partition arrays, no benchmark metrics helper.
+
             direct=np.mean([np.mean([abs(sum(p[s==i])-sum(y[s==i])) for i in range(20)])
                             for _,s,_ in partitions(len(y),20,SEEDS)])
             assert abs(direct-metric['mae'])<1e-8

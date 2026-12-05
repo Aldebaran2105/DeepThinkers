@@ -126,7 +126,7 @@ def objective(x, y, group=None):
         e = p - y
         if group is not None:
             e -= (np.bincount(group, weights=e) / sizes)[group]
-        # Demeaning is an orthogonal projection; the projected e already sums to zero by group.
+
         g = (2 / len(y)) * e * p * (1 - p)
         return e @ e / len(y) + RIDGE * (beta @ beta), np.r_[g.sum(), x.T @ g] + 2 * RIDGE * beta
 
@@ -295,7 +295,7 @@ def run():
         estimates, fit_info = fits[hist]
         probs = {name: expit(b @ beta[1:] + beta[0] + offset) for name, (beta, offset) in estimates.items()}
         del a, b
-        # Outer labels are used only after freezing both shapes; only oracle probabilities use their mean.
+
         y = labels[target]
         rate = float(rates.loc[key, 'rate'])
         require(np.isclose(y.mean(), rates.loc[key, 'actual'], atol=1e-14, rtol=0), 'Historical outcome mismatch')

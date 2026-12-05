@@ -68,7 +68,7 @@ def audit(out, research, tables):
              *(ex/'decisions-v2').glob('*.csv'), *ex.glob('*.csv'), *tables.glob('*.csv'),
              previous/'portfolio/fold_metrics.csv', delivery/'reproduction.json',
              *Path('BASES-DATATHON').glob('*.pdf'), *Path('GUIAS').glob('*.pdf')]
-    # interpret-core is vendored in the original environment; query its distribution metadata there.
+
     vendored = list(metadata.distributions(path=['artifacts/acceleration/deps-ebm']))
     manifest = dict(base_git=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
                     worktree_not_fully_tracked=True, python=platform.python_version(), system=platform.system(),

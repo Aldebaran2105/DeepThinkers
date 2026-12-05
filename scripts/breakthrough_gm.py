@@ -65,7 +65,7 @@ def run(out):
                     a,r=md.app(rng,pools,md.CONFIG['batch']); bag=x[a]
                     if mix and k%2==0:
                         b,s=md.app(rng,pools,md.CONFIG['batch']); alpha=rng.beta(1,1,size=len(a)); cut=np.rint(alpha*a.shape[1]).astype(int)
-                        # Row union, not interpolating financial rows; recompute true prevalence from sampled classes.
+
                         m1=np.arange(a.shape[1])<cut[:,None]; bag=torch.where(torch.as_tensor(m1[...,None]),bag,x[b]); r=(np.where(m1,y[a],y[b])).mean(1)
                     p,cka=model(bag,True); loss=nn.functional.l1_loss(p,torch.tensor(r,dtype=p.dtype))+.01*cka
                     opt.zero_grad(); loss.backward(); opt.step()

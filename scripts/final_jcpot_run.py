@@ -57,7 +57,7 @@ def fit_predictor(train, fields, views, v7, seed):
         ix_views.append(ix + [j + len(d['nums']) for j in ix])
 
     def geometry(x):
-        # Each numeric+missing view contributes a mean squared distance.
+
         return np.column_stack([x[:, ix] / np.sqrt(len(ix)) for ix in ix_views])
 
     a_ot = geometry(a)
@@ -68,7 +68,7 @@ def fit_predictor(train, fields, views, v7, seed):
     epsilon = max(1e-8, PARAMS['epsilon_fraction'] * float(np.median(np.concatenate(costs))))
     labels, mass = zip(*[(c, q) for _, c, q in domains])
 
-    # Matched moment baseline, same v7 micro, reference months, views and cap.
+
     samplers = [RBFSampler(gamma=PARAMS['rff_gamma_numerator'] / (len(ix) / 2),
                            n_components=PARAMS['rff_components'], random_state=seed).fit(a[:, ix])
                 for ix in ix_views]

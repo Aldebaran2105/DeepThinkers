@@ -63,11 +63,11 @@ def fit_lad(blocks):
     y = np.concatenate([b for _, b in blocks])
     rms = np.sqrt(np.mean(x*x, axis=0))
     rms[rms < 1e-10] = 1.
-    # sklearn weights its median pinball loss by 0.5 relative to absolute loss.
+
     model = QuantileRegressor(quantile=.5, alpha=PENALTY/2, fit_intercept=False,
                               solver='highs-ds', solver_options={'threads': 1, 'parallel': False})
     with warnings.catch_warnings():
-        # SciPy forwards native HiGHS options that are not in its public option list.
+
         warnings.filterwarnings('ignore', 'Unrecognized options detected.*', OptimizeWarning)
         model.fit(x/rms, y)
     require(np.isfinite(model.coef_).all(), 'Nonfinite LAD fit')
@@ -209,7 +209,7 @@ def run(out):
             w = diag['quality']
             q = reconcile(expit(np.column_stack(matrix(bundle['d'], x)) @ bundle['beta']), float(p.mean()), w)
             coef, learned = fit_lad(blocks) if blocks and w > 0 else (None, {})
-            # Freeze every partition's predictions before the month outcomes are read.
+
             predictions = list(predict(p, q, k, seeds, coef))
             y = frame.loc[te, Y].to_numpy()
             rows = pd.DataFrame(score(y, k, predictions))
@@ -218,7 +218,7 @@ def run(out):
             np.testing.assert_allclose(rows[['champion_mae14', 'champion_mae20', *m[2:]]], expected,
                                        atol=1e-11, rtol=0.)
             results.append(rows.assign(protocol=protocol, month=month))
-            # Only cache a labeled pseudo-lot block if a later authorized fold needs it.
+
             if key in {('rolling', '2025-06'), ('rolling', '2025-07')}:
                 oot[key] = oot_block(p, q, y, k, train_seeds)
             log = dict(protocol=protocol, month=month, outer_train=hist, oot_candidates=candidates,

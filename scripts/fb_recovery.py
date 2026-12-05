@@ -54,7 +54,7 @@ def main(out):
     assert tuple((p,m) for p,m,_,_ in grid)==FOLDS
     archive=pd.read_csv(ARCHIVE).query('method == @BASE and panel == "historical14"').set_index(['protocol','month','mode','seed'])
     pending={}; cache={}; rows=[]; meta=[]
-    # Group identical training windows; earlier same-protocol targets become OOT calibration data.
+
     for history in dict.fromkeys(tuple(sorted(set(periods[tr]))) for _,_,tr,_ in grid):
         jobs=[(p,m,tr,te) for p,m,tr,te in grid if tuple(sorted(set(periods[tr])))==history]
         tr=jobs[0][2]
@@ -77,7 +77,7 @@ def main(out):
             for values in pred.values():
                 np.testing.assert_allclose(values.mean(),rate,rtol=0,atol=1e-11)
             y=data.loc[te,Y].to_numpy()
-            # Retrospective inner macro reconciliation isolates composition in the OOT training record.
+
             cache[protocol,month]=(y,reconcile(p,float(y.mean()),1),reconcile(v,float(y.mean()),1),g)
             scored,_=score(y,pred,20,SEEDS)
             panel=pd.DataFrame(scored).assign(protocol=protocol,month=month)

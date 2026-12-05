@@ -36,7 +36,7 @@ def views_fit(ref, floor):
         if not sources: continue
         mu=np.array(sources).reshape(len(sources),2,-1,32)
         sep=np.median(np.linalg.norm(mu[:,1]-mu[:,0],axis=-1),axis=0)
-        # Relative drift of both class references. Median across source pairs, then worst class.
+
         drift=np.median([np.linalg.norm(a-b,axis=-1) for a,b in itertools.combinations(mu,2)],axis=0).max(0) if len(mu)>1 else sep
         weights=1/(floor+(drift/np.maximum(sep,.025))**2)
         weights=weights/weights.mean()
@@ -71,7 +71,7 @@ def cf_fit(tr,fields,cfg,v7,seed):
     for k,(fit,held) in enumerate(split.split(y,m*2+y)):
         rng=np.random.default_rng(seed+k)
         d=fit_design(tr.iloc[fit],fields,v7)
-        # A third, never-fit block for identical-column outcome controls on both reference arms.
+
         cal,ctl=[],[]
         for label in np.unique(m*2+y):
             cell=rng.permutation(held[(m*2+y)[held]==label]); mid=len(cell)*2//3
@@ -101,7 +101,7 @@ def cf_rates(bank,f,controls=None):
                 calc=lambda zz,tt:[ms.rate_rff(u,v,tt)[0],ms.score_density(a,b,zz,1.25),ms.sweep(a,b,zz,.12)[0]]
                 result.append((name,calc(z,target)))
                 if controls is not None:
-                    # Same source cohort, same independent mixture, and equal calibration sizes.
+
                     r=.25; n1=min(len(test[1]),len(test[0])//3); q=s[np.r_[test[0][:3*n1],test[1][:n1]]]; vals=calc(q,rff(q))
                     controls.append(dict(split=k,source_index=month,reference=name,truth=r,rff=vals[0],kde=vals[1],sweep=vals[2]))
     return {f'{calc}_{name}':float(np.nanmedian(np.array([v for n,v in result if n==name])[:,j]))
@@ -148,7 +148,7 @@ def run(out):
                 for scale in cfg['cap_scales']:
                     result[f'seg_scale_{scale:g}']=p+scale*(arms['seg_hetero']-p)
                     delta=consensus(stable.mean()-base,arms['rev_tempered'].mean()-base)
-                    # Keep segment composition, but constrain its aggregate delta by joint confirmation.
+
                     result[f'confirmed_{scale:g}']=reconcile(stable,float(base+scale*delta),1)
                 raw=cf_rates(cross,z,controls) if w else {f'{k}_{r}':anchor for k in ('rffscore','kde','sweep') for r in ('cf','ins')}
                 for k,r in raw.items():

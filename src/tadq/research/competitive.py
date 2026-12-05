@@ -15,7 +15,7 @@ def robust_location(a, radius):
 def macro_rates(p, z, offsets, rates, recency, cfg):
     med = np.median(offsets)
     center = robust_location(offsets, cfg['huber_radius_logit'])
-    # Location shrinkage; not a fitted model of the time dynamics.
+
     n = len(offsets)
     pooled = (n*np.mean(offsets) + cfg['partial_pool_months']*med)/(n+cfg['partial_pool_months'])
     trimmed = np.sort(rates)[1:-1] if n >= 4 else rates
@@ -79,7 +79,7 @@ def mixture_median(p, lots, k, rates, weights):
     means = np.array([aggregate(q,lots,k) for q in probs])
     sds = np.sqrt(np.array([aggregate(q*(1-q),lots,k) for q in probs])).clip(.01)
     weights = np.asarray(weights)/sum(weights)
-    # Normal approximation to the mixture of conditionally independent counts.
+
     med = [brentq(lambda v: weights @ norm.cdf((v-m)/s)-.5,
                   min(m-10*s), max(m+10*s)) for m,s in zip(means.T,sds.T)]
     return np.clip(np.rint(med),0,np.bincount(lots,minlength=k))
@@ -95,7 +95,7 @@ def uncertainty(p, lots, k, draws, seed):
     hetero = np.column_stack([(rng.random((draws,len(j))) < p[j]).sum(axis=1) for j in ix])
     uniform = rng.binomial(size,q,size=(draws,k))
     npos = round(p.sum())
-    # Exact fixed-total simulation only in the exchangeable uniform case.
+
     fixed = rng.multivariate_hypergeometric(size,npos,size=draws)
     result = {'normal_bernoulli_mae':float(np.sqrt(2/np.pi)*np.sqrt(v).mean()),
               'fixed_total_uniform_exact_marginal_mae':float(np.mean([

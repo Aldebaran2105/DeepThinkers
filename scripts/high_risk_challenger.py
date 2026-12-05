@@ -80,7 +80,7 @@ def run(out):
                         use=g[cal]==k; r=float(y[cal][use].mean()); source.append(r)
                         centers=np.array([h[use&(y[cal]==c)].mean(0) for c in (0,1)]);refs.append(centers)
                         _,sep=rate_rff(*centers,z.mean(0));separations.append(sep)
-                        # Prior calibration of the class-balanced head using only reserved source rows.
+
                         from scipy.optimize import brentq
                         s0=s[use]; off=brentq(lambda a:expit(s0+a).mean()-r,-100,100)
                         calibrated.append(expit(tlog+off).mean())

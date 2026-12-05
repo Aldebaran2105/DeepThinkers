@@ -72,7 +72,7 @@ def month_keys(dates):
 
 
 def load_months(months, fields, features=True):
-    # Chunked parser; still preserve exact original row order and pandas numeric parser.
+
     keep_columns = [DATE, Y, *fields] if features else [DATE, Y]
     types = {DATE: 'string', Y: 'int8', **{c: 'string' for c in CATS if features}}
     chunks = []

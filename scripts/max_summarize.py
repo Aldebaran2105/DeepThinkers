@@ -29,7 +29,7 @@ def run(root, out):
     p=pd.concat(private,ignore_index=True); observed=p[p.scenario.eq('observed')]; summary['private14_normal']=observed.query("protocol=='rolling' and month!='2025-07'").groupby(key).mae14.mean()
     s=pd.read_csv(root/'segment/stress.csv'); stress=s.pivot(index=['month','scenario'],columns='method',values='mae')
     summary['worst_stress_delta']=pd.Series({('segment',m):float((stress[m]-stress.ebm_cap).max()) for m in stress.columns})
-    # Historical Pareto uses only mutually available metrics; stress evidence reported separately.
+
     eligible=summary.dropna(subset=['rolling','embargo','normal','shock','oracle']); objs=['rolling','embargo','normal','shock','oracle']
     eligible=eligible.loc[~eligible[objs].round(8).duplicated()]; vals=eligible[objs].to_numpy()
     mask=[not (((vals<=row+1e-9).all(1))&((vals<row-1e-9).any(1))).any() for row in vals]

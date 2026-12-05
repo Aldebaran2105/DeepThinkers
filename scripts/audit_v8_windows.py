@@ -39,7 +39,7 @@ def moment_screen(f,k,j):
     valid=(sd(k)>0)&(sd(j)>0)&(cv(k)>0)&(cv(j)>0)
     a,b,sa,sb=[x[valid].astype(float) for x in (sd(k)/cv(k),sd(j)/cv(j),sd(k),sd(j))]
     old=(j*b-k*a)/(j-k)
-    # Both conventions under full windows and common CV scaling of exactly one.
+
     sse_pop=j*sb**2-k*sa**2-k*(j-k)/j*(a-old)**2
     sse_sample=(j-1)*sb**2-(k-1)*sa**2-k*(j-k)/j*(a-old)**2
     return dict(n=len(f),valid=int(valid.sum()),negative_mean=float((old<0).mean()),

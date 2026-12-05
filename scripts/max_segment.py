@@ -93,7 +93,7 @@ def train_refs(tr,fields,b,views,seed,cfg):
     val=tr.MTOUSO_TARJETA_RCC; cut=float(val[val>0].median()); gr=groups(tr,cut)
     rf=np.column_stack([mapper.transform(x[:,ix]) for _,ix,mapper in b['mappers']]); refs={}
     ix,cal=train_test_split(np.arange(len(y)),test_size=.25,stratify=pd.factorize(m)[0]*2+y,random_state=seed)
-    # Same scorer for in-fit references, disjoint calibration and target isolation.
+
     clf=LogisticRegression(max_iter=200).fit(x[ix],y[ix]); score=clf.decision_function(x)
     for date in sorted(set(m)):
         for j in (-1,0,1,2,3,4):
@@ -104,7 +104,7 @@ def train_refs(tr,fields,b,views,seed,cfg):
             if min((k&clean).sum() for k in rows)<cfg['min_class']//4: continue
             refs[date,j]=([rf[k].mean(0) for k in rows],[score[k&clean] for k in rows],
                          [score[k&~clean] for k in rows],[int(k.sum()) for k in rows],float(y[use].mean()))
-    # Residual month×group logit intercepts, with ridge shrinkage. No target labels.
+
     base=b['ebm'].decision_function(x); ids=pd.factorize(m,sort=True)[0]*5+gr; k=5*len(set(m)); penalty=cfg['hierarchical_ridge']
     def obj(beta):
         z=base+beta[ids]; loss=np.logaddexp(0,z).sum()-y@z

@@ -7,7 +7,7 @@ import platform
 import sys
 from time import perf_counter, process_time
 
-# Cap native pools before importing numeric libraries, and avoid modifying the venv.
+
 for name in ('OMP_NUM_THREADS', 'MKL_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'NUMEXPR_NUM_THREADS'):
     os.environ[name] = '2'
 ROOT = Path(__file__).resolve().parents[1]
@@ -61,7 +61,7 @@ def predictions(base_raw, base_rate, weight, x, models, references):
             micro = reconcile(scores, base_rate, weight)
             embedding = np.column_stack([z for _, z in output]) / np.sqrt(len(ensemble))
             d = dfm(references[name], embedding)
-            # Diagnostic unconstrained transport, not a proposal to replace the guard.
+
             rate = base_rate if d['rate'] is None else d['rate']
             macro = reconcile(base_raw, rate, weight)
             reused[cache_key] = micro, macro, d
@@ -113,7 +113,7 @@ def run_fold(train, val, fields, cfg, v7, frozen, protocol, month):
         references[name] = reference_moments(zz, y[ref_ix], g[ref_ix])
     raw, rate, w = infer_base(xval)
     pred, d = predictions(raw, rate, w, xt, models, references)
-    # The first access to target Y in the main fold: outcome assessment only.
+
     actual = val[Y].to_numpy()
     prefix = dict(protocol=protocol, month=month)
     result = measure(actual, pred, list(partitions(len(val), k, seeds)), k, prefix)
@@ -130,7 +130,7 @@ def run_fold(train, val, fields, cfg, v7, frozen, protocol, month):
             if size != k or unequal:
                 raise ValueError('Escenario no comparable con particiones congeladas')
             inputs = infer_base(frame)
-            if frame is xval:  # pure concept shocks retain exactly the same X and predictions
+            if frame is xval:
                 stress_pred = pred
             else:
                 xx = features(design, frame).astype(np.float32)

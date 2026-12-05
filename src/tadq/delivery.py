@@ -45,7 +45,7 @@ def scores(bundle, frame, method):
 
 
 def counts(p, labels, lot_ids):
-    # Canonical ID tie-break, independent of template ordering.
+
     order = np.argsort(np.asarray(lot_ids, dtype=str), kind='stable')
     n = len(order)
     raw = aggregate(p, labels, n)

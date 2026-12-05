@@ -44,7 +44,7 @@ def fit_shared(x, y, groups, c=1., max_iter=800):
 
 
 def calibration(p, y):
-    # These coefficients use the labels being described. Never used in predictions.
+
     m = LogisticRegression(penalty=None, solver='lbfgs', max_iter=500, tol=1e-9)
     m.fit(logits(p)[:, None], y)
     return float(m.intercept_[0]), float(m.coef_[0, 0])
@@ -80,7 +80,7 @@ def common_factor_comparison(ref, target, weights):
                 return np.average((shifted(ref[mask], t) - target[mask]) ** 2, weights=weights[mask])
             def score(t):
                 return float(np.average(shifted(ref[mask], t) - target[mask], weights=weights[mask]))
-            # Match the contemporaneous rate on other segments (identical objective across links).
+
             bounds = (-1, 1) if form == 'additive' else (-20, 20)
             if score(bounds[0]) * score(bounds[1]) > 0:
                 return minimize_scalar(loss, bounds=bounds, method='bounded').x
@@ -108,7 +108,7 @@ def quantifiers(ref, y, target, edges, tolerances, domains):
     h0, h1, ht = hist(ref[y == 0]), hist(ref[y == 1]), hist(target)
     gap = float(ref[y == 1].mean() - ref[y == 0].mean())
     raw_pacc = float((target.mean() - ref[y == 0].mean()) / gap) if abs(gap) > 1e-6 else None
-    # Iterative prior correction (Saerens); needs calibrated source posteriors.
+
     r = prior
     z = logits(target) - logit(prior)
     for i in range(5000):

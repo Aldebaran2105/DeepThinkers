@@ -40,7 +40,7 @@ def main():
     v6=pd.read_csv('experiments/v7-summary-v2/experiment_master.csv').query("method=='v6'").iloc[0]
     rows.append(dict(method='v6_previo',jun=v6.MAE_Jun,jul=v6.MAE_Jul,aug=v6.MAE_Aug,rolling=v6.mean_MAE,
         worst=v6.worst_MAE,J=v6.J,embargo=v6.embargo_MAE,oracle=v6.oracle_MAE,status='REFERENCE'))
-    # Stress scope differs from the previous quality panel, so leave its v6 cell null.
+
     a.out.mkdir(parents=True,exist_ok=True)
     for name,tab in [('experiment_master',pd.DataFrame(rows)),('fold_metrics',df),('moments',pd.DataFrame(moments)),
                      ('contamination',pd.DataFrame(regions)),('stress',s)]:

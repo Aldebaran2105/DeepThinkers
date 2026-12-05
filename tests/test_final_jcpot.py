@@ -11,8 +11,8 @@ from final_jcpot import solve, source_atoms
 
 
 def test_weighted_entropic_closed_form_for_one_target_atom():
-    # With a single column each plan is fixed by h, so no transport solver is needed
-    # to compute the optimum independently. Unequal q tests the entropy correction.
+
+
     c = np.array([0, 0, 1, 1])
     qs = [np.array([.9, .1, .6, .4]), np.array([.4, .6, .15, .85])]
     costs = [np.array([[0.], [2.], [1.], [.2]]), np.array([[2.], [0.], [1.], [.2]])]

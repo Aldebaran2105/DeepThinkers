@@ -32,7 +32,7 @@ def transport_rates(y, source_pred, target_pred, weights):
     for name, w in weights.items():
         rates[name] = float(np.average(y, weights=w))
         rates['dr_' + name] = pcc + float(np.average(y - source_pred, weights=w))
-    # Keep these raw for diagnostics; constrain only the operational forecast.
+
     return rates
 
 
@@ -61,7 +61,7 @@ def balance_stats(source, target, w):
     keep = scale > 1e-8
     gap = np.abs(np.average(source, weights=w, axis=0) - target.mean(axis=0))
     smd = gap[keep] / scale[keep]
-    # Constant features can still show complete separation across domains.
+
     return dict(mean_abs_smd=float(smd.mean()) if len(smd) else 0.,
                 max_abs_smd=float(smd.max()) if len(smd) else 0.,
                 disjoint_constant_features=int((~keep & (gap > 1e-8)).sum()),
@@ -93,7 +93,7 @@ def crossfit(source, target, fields, design_cfg, seed, settings=Settings()):
         domain.fit(np.vstack((xs, xt)), np.repeat([0, 1], [len(xs), len(xt)]))
         log_odds_s = domain.decision_function(vs)
         log_odds_t = domain.decision_function(vt)
-        # Convert sample domain odds to the population density ratio p_t / p_s.
+
         ratio = np.exp(log_odds_s + np.log(len(xs) / len(xt)))
         tilt, normalizer = entropy_tilt(xs, xt, settings.balance_ridge)
         weights['density_ratio'][iv] = ratio

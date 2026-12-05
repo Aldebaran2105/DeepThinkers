@@ -6,7 +6,7 @@ import platform
 from pathlib import Path
 from time import perf_counter, process_time
 
-# Set before NumPy/SciPy load their runtimes. All fits run serially.
+
 for key in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS',
             'BLIS_NUM_THREADS', 'NUMEXPR_NUM_THREADS', 'NUMEXPR_MAX_THREADS'):
     os.environ[key] = '2'
@@ -77,7 +77,7 @@ def evaluate_fold(train, val, fields, cfg, v7, seeds, expected):
     begin = perf_counter(), process_time()
     initial = np.r_[beta, np.median(alpha)]
     if n_env == 1:
-        # Exactly the same objective as v7 when there is one historical month.
+
         erm, info = initial, {'reused': 'v7_full'}
     else:
         erm, runs = fit_environment(x, y, g, v7['C'], 'erm', [0.], initial, cfg)
@@ -112,7 +112,7 @@ def atomic(path, text):
 
 
 def run(out, resume, cfg, v7, frozen, files):
-    frame, fields = load(Path('datos'))  # Labeled historical file and schema only.
+    frame, fields = load(Path('datos'))
     protocols = list(dict.fromkeys(p for p, _ in cfg['folds']))
     windows = [(p, m, tr, va) for p in protocols for m, tr, va in splits(frame[DATE], p)]
     if [[p, m] for p, m, _, _ in windows] != cfg['folds']:

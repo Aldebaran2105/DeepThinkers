@@ -98,7 +98,7 @@ def simulate(pool, generator, seed, count):
             density = np.einsum('ym,myk->yk', w, pool)
             density *= np.repeat(np.exp(rng.uniform(-.65, .65, GROUPS)), SCORE_BINS)
             if generator == 'score_tilt':
-                # Same-direction tilt across both classes can mimic prevalence change.
+
                 density *= np.exp(rng.choice([-1., 1.]) * np.tile(
                     np.linspace(-.35, .35, SCORE_BINS), GROUPS))
             density /= density.sum(axis=1, keepdims=True)
@@ -191,7 +191,7 @@ def screen_fold(tr, va, fields, fr, v7, caps, archive, historical, key, sets):
                     error = model.predict(cx) - cy
                     synth_rows.append(key | item | dict(check=scenario, n=len(cy),
                                                         mae_pp=100*abs(error).mean(), bias_pp=100*error.mean()))
-    # Target labels appear only after every candidate has been fitted and produced.
+
     truth = va[Y].to_numpy()
     truth_rate = float(truth.mean())
     if not np.isclose(truth_rate, historical.loc['v7', 'actual'], rtol=0, atol=1e-12):
@@ -208,7 +208,7 @@ def screen_fold(tr, va, fields, fr, v7, caps, archive, historical, key, sets):
     for row in rates:
         row.update(truth_rate=truth_rate, raw_signed_pp=100*(row['raw_rate']-truth_rate),
                    applied_pp=100*(row['final_rate']-anchor))
-    # Include the archived control itself as well as differences to it.
+
     for sample in sets:
         ss = archive.xs(sample)
         base = next(r for r in rows if r['method'] == 'v7_full' and r['sample'] == sample)

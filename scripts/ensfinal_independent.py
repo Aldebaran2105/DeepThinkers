@@ -187,7 +187,7 @@ def run(out):
                            **{n: reconcile(expit(v), rate, w) for n, v in arms.items()}}
             for v in predictions.values():
                 np.testing.assert_allclose(v.mean(), rate, rtol=0, atol=1e-12)
-            # Only scoring reads target outcomes. Nothing derived below changes any arm.
+
             y = frame.loc[te, Y].to_numpy()
             scores, diagnostic = score(y, predictions, k, seeds)
             key = dict(protocol=protocol, month=month)

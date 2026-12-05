@@ -47,7 +47,7 @@ def matrix(model,frame):
     x=numeric(frame,model['nums'])
     z=model['std'].transform(numeric_transform(model,x)).clip(-5,5)
     cats=model['enc'].transform(prepare(frame[list(CATS)],CATS,'logistic'))
-    # Unscaled flags prevent 1/sqrt(freq) amplification. No coefficient for unseen indicators.
+
     a=np.column_stack([z,np.isnan(x),cats]); extra=np.column_stack([np.clip(z[:,i]*z[:,j],-6,6) for i,j in model['pairs']])
     return a,extra
 
@@ -105,7 +105,7 @@ def controlled_rate(rates, transported, weight, cap, radius=None):
         return float(np.median(rates))
     r=np.clip(rates+weight*np.clip(transported-rates,-cap,cap),1e-6,1-1e-6)
     if radius is None: return float(np.median(r))
-    # Median fallback at zero quality; robust-location weight scales continuously.
+
     return float((1-weight)*np.median(r)+weight*expit(robust_location(logit(r),radius)))
 
 

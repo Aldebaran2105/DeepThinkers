@@ -22,8 +22,8 @@ def main():
             coefficients = detail['propensity']['coefficients']
             if previous is not None:
                 previous_month, other = previous
-                # Standardized coordinates shift slightly across folds; compare ranks/angles,
-                # not coefficient magnitudes interpreted in original units.
+
+
                 common = sorted(set(coefficients) & set(other))
                 a, b = [np.asarray([m[key] for key in common]) for m in (other, coefficients)]
                 for j, model in enumerate(('ordinary', 'shared')):

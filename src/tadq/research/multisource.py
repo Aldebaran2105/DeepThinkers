@@ -12,7 +12,7 @@ def project(pair,t):
 def robust_weights(mu,scale):
     """Joint class-pair medoid distances, downweighted with a fixed Huber weight."""
     x=mu.reshape(len(mu),-1); dst=np.linalg.norm(x[:,None]-x[None,:],axis=2)
-    # Average tied medoids: independent of source order, including exactly two months.
+
     total=dst.sum(axis=1); idx=np.isclose(total,total.min(),rtol=1e-10,atol=1e-12)
     center=x[idx].mean(axis=0); d=np.linalg.norm(x-center,axis=1)
     radius=scale*np.linalg.norm(np.diff(mu.mean(axis=0),axis=0))
@@ -23,7 +23,7 @@ def nuisance(mu,t,ratio,mode='shared'):
     pair=mu.mean(axis=0); d=pair[1]-pair[0]; offset=t-pair[0]; centered=mu-pair
     if mode=='shared': u=centered.mean(axis=1).T
     else: u=np.column_stack([centered[:,0].T,centered[:,1].T])
-    # Ridge on historical deviation coefficients, not a freely re-scaled orthonormal basis.
+
     lam=ratio*max(np.linalg.norm(u,ord=2)**2,1e-14)
     def q(r):
         a=u if mode=='shared' else u*np.repeat([1-r,r],len(mu))

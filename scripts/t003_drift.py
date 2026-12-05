@@ -56,7 +56,7 @@ def drift(a,b,fields,seed):
     for c in fields:
         f=t.copy(); f[c]=f[c].iloc[rng.permutation(len(f))].array
         importance.append((c,auc-roc_auc_score(z,model.predict_proba(f)[:,1])))
-    # Robust PCA fit on detector-train only; compares fixed-size held-out subsets.
+
     cols=[c for c in fields if c not in cats]; xx,tt=x[cols],t[cols]
     med=xx.median(); scale=(xx.quantile(.75)-xx.quantile(.25)).replace(0,1)
     xa,ta=(((v.fillna(med)-med)/scale).clip(-8,8) for v in [xx,tt]); pca=PCA(n_components=8,random_state=seed).fit(xa)

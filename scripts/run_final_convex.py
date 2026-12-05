@@ -85,7 +85,7 @@ def main():
                     if 'source_index' in check:
                         check['source_month'] = months[check.pop('source_index')]
                     checks.append(key | dict(representation=rep) | check)
-            # Labels first enter here. All arms use the same micro and quality guard.
+
             rows.extend(key | row for row in evaluate(frame.loc[j, Y].to_numpy(), rates, raw, weight,
                                                        frozen['partition_seeds'], manifest['lots']))
             print(protocol, month, len(rates), 'methods', flush=True)

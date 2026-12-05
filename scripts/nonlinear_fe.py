@@ -82,7 +82,7 @@ def run(out):
         a,b=make_pairs(y,cells)
         def fixed(z,_):
             p,grad=profile(z,y,cells)
-            # Exact profile gradient; diagonal curvature surrogate, not the full Schur complement.
+
             return grad,np.maximum(p*(1-p),1e-8)
         def ranking(z,_): return pair_loss(z,a,b)
         pred={}

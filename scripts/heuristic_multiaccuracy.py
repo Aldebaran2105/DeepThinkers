@@ -64,7 +64,7 @@ def run():
             p=a[name]; rate=float(a['rate']); pred[base]=p
             moves=[]; audits=[]
             if len(elig)>=2 and a['quality']>0:
-                # Cut points use strictly earlier rows, with no target-month data.
+
                 hist=[np.load(cache/f'{protocol}-{m}.npz',allow_pickle=False) for m in elig]
                 src=x.iloc[np.concatenate([s['row'] for s in hist])]; cuts={c:np.nanquantile(src[c],[.25,.75]) for c in COLS}
                 pc=np.quantile(np.concatenate([s[name] for s in hist]),np.arange(1,10)/10)

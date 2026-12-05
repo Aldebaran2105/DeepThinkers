@@ -54,7 +54,7 @@ def learn(refs,mode):
         return np.mean([min(GRID,key=lambda w:(cost(w,r),abs(w-.5))) for r in refs])
     if group:
         w=np.full(size,.5); r=sum(refs,[])
-        # One deterministic coordinate pass; shrink financial groups toward the 50/50 rule.
+
         for j in range(size):
             candidates=[w.copy() for _ in range(11)]
             for z,t in zip(candidates,GRID[::2]):z[j]=t
@@ -70,7 +70,7 @@ def evaluate(line,out):
         if line=='a':
             ws={mode:learn(refs,mode) for mode in ('global','centered','domain','profile')}; learned.append(dict(protocol=proto,month=month,eligible=len(refs),weights={k:np.asarray(v).tolist() for k,v in ws.items()}))
         else:
-            # Remove the inherited macro error; never learn a global demand shift from a lot residual.
+
             residual=[(y-b)-(y-b).sum()*n/n.sum() for r in refs for _,b,_,_,y,n,_ in r]
             empirical=float(np.median(residual)) if residual else 0.
             learned.append(dict(protocol=proto,month=month,eligible=len(refs),centered_median=empirical))
