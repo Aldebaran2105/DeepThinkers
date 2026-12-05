@@ -190,3 +190,20 @@ th { background: #F1F5F9; color: #334155; }
 @keyframes detail-leave { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(10px) scale(.985); } }
 @keyframes metric-enter { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .detail-entering,.detail-leaving,.detail-entering .metric { animation-duration: 1ms; animation-delay: 0ms; } }
+
+.graph-welcome { position: static; transform: none; padding: max(105px, 19svh) clamp(18px, 7vw, 105px) 32px; }
+.login-form { display: grid; gap: 8px; width: min(100%, 320px); margin: 20px 0 12px; }
+.login-form label { font-size: .85rem; font-weight: 750; }
+.login-form input { width: 100%; min-height: 43px; padding: 8px 12px; border: 1px solid #94A3B8; border-radius: 8px; background: #fff; }
+.login-form button { justify-self: start; margin-top: 5px; }
+.graph-load-error { flex-direction: column; text-align: center; padding: 100px 18px 24px; }
+.graph-welcome .request-error, .request-error { color: #991B1B; }
+.panel-message { color: var(--muted); padding: 0 20px 18px; font-size: .85rem; }
+.status.offline { background: #E2E8F0; color: #334155; }
+.branch-id .text-btn { min-height: 0; padding: 0; text-decoration: underline; }
+.graph-caption { right: clamp(16px, 4vw, 60px); }
+.graph-caption p { width: fit-content; background: #fffffff2; }
+@media (max-width: 380px) {
+  .graph-tools { right: 12px; bottom: 15px; left: 48px; gap: 6px; }
+  .graph-tools button { padding-inline: 9px; font-size: .82rem; }
+}
