@@ -1,74 +1,63 @@
-# DeepThinkers · Operación comercial del banco
+# BLB · Branch Load Balancer
 
-El panel permite al gerente consultar demanda estimada de crédito, comparar el aforo de sus sedes y calcular una propuesta de reparto de personal. El entrenamiento y la puntuación individual se ejecutan en SageMaker. El panel recibe únicamente un resumen aprobado para la organización autenticada. La estimación describe propensión a tomar un crédito, sin emitir decisiones crediticias.
+Lee el [contexto del proyecto](README_BLB.md) para conocer el reto original, la estrategia de modelado y cómo se conecta con la planificación de sedes.
+
+El panel permite al gerente consultar demanda estimada de crédito, comparar el aforo de sus sedes y calcular una propuesta de reparto de personal. El frontend en React, TypeScript y Tailwind abre una demostración con datos sintéticos mediante el botón **Entrar**. El entrenamiento y la puntuación individual se ejecutan en SageMaker. Para consultar datos reales está disponible el panel operativo con Cognito, que recibe únicamente un resumen aprobado para la organización autenticada. La estimación describe propensión a tomar un crédito, sin emitir decisiones crediticias.
 
 ## Arquitectura y stack
 
 | Flujo | Servicios y responsabilidad |
 | --- | --- |
-| Panel | HTML, CSS y JavaScript en un bucket privado de S3. CloudFront sirve HTTPS mediante Origin Access Control. |
+| Panel | Vite, React, TypeScript y Tailwind en un bucket privado de S3. CloudFront sirve HTTPS mediante Origin Access Control. |
 | Identidad | Cognito con usuarios administrados, MFA TOTP y OAuth con PKCE. API Gateway valida el JWT. Lambda usa el atributo inmutable `custom:tenant_id` como organización y asume un rol de DynamoDB limitado a su partición. Una organización puede operar varias sedes. |
 | Personal | Lambda resuelve el problema de asignación con el algoritmo húngaro, cupos por sede y costos explícitos. DynamoDB guarda la última ocupación y el historial de propuestas con recuperación a un punto en el tiempo. |
 | Ticketería | La simulación publica una observación en EventBridge. Step Functions ejecuta Lambda para aplicar observaciones en orden, con reintentos y cola de fallos. Secrets Manager guarda el modo operativo. |
 | ML | S3 privado y versionado para insumos y artefactos. ECR privado para la imagen. SageMaker Training, Automatic Model Tuning y Batch Transform para inferencia por lotes. Selección por MAE de conteos con cortes temporales. |
 | Distribución | Model Monitor para cuentas habilitadas. SageMaker Processing compara toda la cohorte contra la referencia histórica como alternativa para cuentas nuevas. |
 | Historial de variables | Feature Store offline en S3 e Iceberg, catálogo Glue y Athena para consultas point in time. |
-| Despliegue | Una EC2 existente ejecuta AWS CLI, Python y Serverless Framework. Toda la infraestructura declarativa está en `Serverless.yml`. |
+| Despliegue | Una EC2 existente ejecuta AWS CLI, Node.js, Python y Serverless Framework desde Session Manager. Toda la infraestructura declarativa está en `Serverless.yml`. |
 
 ## Desplegar desde la EC2
 
-1. En la consola de **IAM**, usa un rol de despliegue aprobado para EC2. En **EC2 → Instances**, selecciona la instancia y entra en **Actions → Security → Modify IAM role** para asociarlo. El rol necesita operar CloudFormation y crear los recursos de la plantilla, incluido `iam:PassRole` solo para los roles delegados. Para conectarte por **Systems Manager → Session Manager**, la instancia también necesita un perfil habilitado para SSM y conectividad saliente hacia sus endpoints. El sitio y el API usan los endpoints administrados, de modo que la EC2 puede operar sin puertos de entrada.
-2. En la sesión de la EC2, pasa el código del workspace aprobado a un directorio de trabajo vacío. Puedes transferir un archivo ZIP de **código** mediante un bucket privado. Excluye `.git`, `.env`, datos, modelos y resultados del archivo de código. En Amazon Linux 2023 instala las herramientas y comprueba la identidad. Sustituye la región y el número de cuenta del ejemplo.
+Sigue la [guía de despliegue por Session Manager](README_EC2.md) para abrir la terminal en el navegador, transferir esta revisión del código, publicar la demo y preparar SageMaker.
 
-   ```bash
-   sudo dnf install -y git unzip nodejs22 nodejs22-npm python3.12 python3.12-pip docker
-   command -v aws
-   command -v npx
-   sudo systemctl enable --now docker
-   sudo usermod -aG docker "$(id -un)"
-   ```
+## Probar el panel en local
 
-   Vuelve a abrir la sesión para cargar el grupo Docker. Para una EC2 dedicada al despliegue, utiliza la versión de AWS CLI v2 provista por la imagen o instálala con el procedimiento oficial. [Instalar AWS CLI v2](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html)
+Ejecuta estos comandos desde la raíz del repositorio con Node.js 22.12 o posterior.
 
-   Si el equipo transfirió un ZIP de código al bucket de intercambio, descárgalo y extrae en un directorio nuevo. El rol de la EC2 necesita `s3:GetObject` para ese objeto.
+```bash
+npm --prefix infra/dashboard ci
+npm --prefix infra/dashboard run dev
+```
 
-   ```bash
-   read -rp "Ruta privada del ZIP de código en S3: " DT_CODE_URI
-   DT_WORKDIR=$(mktemp -d)
-   aws s3 cp "$DT_CODE_URI" "$DT_WORKDIR/code.zip" --only-show-errors
-   unzip -q "$DT_WORKDIR/code.zip" -d "$DT_WORKDIR"
-   cd "$DT_WORKDIR"
-   test -f Serverless.yml
-   ```
+Abre la URL que imprime Vite. **Entrar** abre la demo. El aforo simulado y la propuesta de personal se mantienen en memoria durante la sesión.
 
-   ```bash
-   export AWS_REGION=us-east-1
-   export DT_ACCOUNT=123456789012
-   export DT_STAGE=dev
-   aws sts get-caller-identity
-   python3.12 infra/aws/deploy.py check --region "$AWS_REGION" --account "$DT_ACCOUNT"
-   ```
+<details>
+<summary>Ilustración de la portada</summary>
 
-3. Despliega el entorno y publica los archivos del panel. Espera a que CloudFront propague la distribución. Si el stack terminó correctamente y se interrumpió la carga del sitio, repite solo `publish`.
+El [recurso WebP](infra/dashboard/src/branch-hero.webp) se generó con ImageGen. Este fue el prompt.
 
-   ```bash
-   python3.12 infra/aws/deploy.py deploy --region "$AWS_REGION" --stage "$DT_STAGE" --account "$DT_ACCOUNT" --ml-tenant banco-demo
-   python3.12 infra/aws/deploy.py outputs --region "$AWS_REGION" --stage "$DT_STAGE"
-   ```
+> Use case: stylized-concept. Generate a wide 3:2 hero artwork for a premium Latin American bank operations dashboard, original brand-neutral modern financial editorial. A photorealistic sculptural model of a contemporary glass bank branch, three stacked cyan and ice-blue glass volumes on a dark navy architectural plinth, photographed from a modest orbital isometric perspective. On the right half, luminous teal light travels around the building in a thin continuous elliptical orbital line. Architectural object placed at x=69%, center vertically, ample very dark ink navy on the left for HTML typography. At the far right abstract dotted grid and cyan halo, premium sleek banking campaign finish, convincing shadows and reflections, dark navy (#07162d) background, strong electric cyan glow, subtle steel blue, avoid heavy noise. No text, lettering, charts with labels, typography, logos or watermark. Object clear in crop. Full bleed rectangular artwork.
 
-4. Crea el primer gerente con los permisos de administrador de Cognito. En **Cognito → User pools → deepthinkers-dev → Users → Create user**, ingresa el usuario y correo corporativo, selecciona envío de invitación y fija el atributo `custom:tenant_id` al crearlo. Usa un identificador de organización como `banco-demo`. Si la consola carece del campo para atributos personalizados, usa el CLI. La contraseña temporal se entrega por Cognito. Accede a `DashboardUrl` y configura el segundo factor con una app de autenticación.
+</details>
 
-   ```bash
-   export DT_POOL=us-east-1_REEMPLAZAR
-   export DT_TENANT=banco-demo
-   export DT_EMAIL=gerencia@example.com
-   aws cognito-idp admin-create-user --user-pool-id "$DT_POOL" \
-     --username "$DT_EMAIL" --desired-delivery-mediums EMAIL --user-attributes \
-     "Name=email,Value=$DT_EMAIL" "Name=custom:tenant_id,Value=$DT_TENANT" \
-     --query 'User.UserStatus' --output text
-   ```
+## Panel operativo con Cognito
 
-   En el panel crea dos sedes, simula una lectura de aforo y calcula una asignación. Para comprobar aislamiento, crea un segundo usuario con otro tenant e inicia sesión en una ventana privada. Las sedes, propuestas y resumen del primer tenant deben quedar fuera de su vista.
+Para habilitar el panel que lee la API privada, agrega `--frontend authenticated` a `deploy` o `publish`. Publica la demo y el panel autenticado en stages distintos si necesitas ambos disponibles al mismo tiempo.
+
+Crea el primer gerente con los permisos de administrador de Cognito. En **Cognito → User pools**, abre el pool del stage y entra en **Users → Create user**. Ingresa el usuario y correo corporativo, selecciona envío de invitación y fija el atributo `custom:tenant_id` al crearlo. Usa un identificador de organización como `banco-demo`. Si la consola carece del campo para atributos personalizados, usa el CLI. La contraseña temporal se entrega por Cognito. Accede a `DashboardUrl` y configura el segundo factor con una app de autenticación.
+
+```bash
+export DT_POOL=us-east-1_REEMPLAZAR
+export DT_TENANT=banco-demo
+export DT_EMAIL=gerencia@example.com
+aws cognito-idp admin-create-user --user-pool-id "$DT_POOL" \
+  --username "$DT_EMAIL" --desired-delivery-mediums EMAIL --user-attributes \
+  "Name=email,Value=$DT_EMAIL" "Name=custom:tenant_id,Value=$DT_TENANT" \
+  --query 'User.UserStatus' --output text
+```
+
+En el panel crea dos sedes, simula una lectura de aforo y calcula una asignación. Para comprobar aislamiento, crea un segundo usuario con otro tenant e inicia sesión en una ventana privada. Las sedes, propuestas y resumen del primer tenant deben quedar fuera de su vista.
 
 ## Modelo, cartera y monitoreo
 
@@ -78,10 +67,10 @@ Sigue el [procedimiento de ML](infra/ml/README.md) para construir y subir la ima
 
 El monitor compara las variables de la cohorte completa de 68 000 clientes con las de la referencia histórica. Comprueba el número exacto con el manifiesto de la cartera. Para cuentas habilitadas, el procedimiento configura el monitor nativo después de crear la línea base. Las cuentas nuevas pueden generar el informe de deriva bajo demanda con SageMaker Processing después de cada cartera. [Disponibilidad de SageMaker Model Monitor](https://docs.aws.amazon.com/sagemaker/latest/dg/model-monitor-availability-change.html)
 
-Si la cuenta admite Model Monitor, deja el monitor diario bajo control del stack después de crear el baseline y ejecutar Batch Transform con captura. Pasa los mismos cuatro parámetros en los despliegues posteriores de ese entorno. La alternativa del procedimiento de ML administra el monitor directamente por API. Escoge una sola vía para la misma captura.
+Si la cuenta admite Model Monitor, deja el monitor diario bajo control del stack después de crear el baseline y ejecutar Batch Transform con captura. Pasa los mismos cuatro parámetros y el mismo `--frontend` en los despliegues posteriores de ese entorno. La alternativa del procedimiento de ML administra el monitor directamente por API. Escoge una sola vía para la misma captura.
 
 ```bash
-python3.12 infra/aws/deploy.py deploy --region "$AWS_REGION" --stage "$DT_STAGE" --account "$DT_ACCOUNT" --ml-tenant "$DT_TENANT" \
+python3.12 infra/aws/deploy.py deploy --region "$AWS_REGION" --stage "$DT_STAGE" --account "$DT_ACCOUNT" --ml-tenant "$DT_TENANT" --frontend demo \
   --monitor-analyzer "$ANALYZER" --monitor-tenant "$DT_TENANT" \
   --monitor-baseline demand-v1 --monitor-model demand-v1
 ```

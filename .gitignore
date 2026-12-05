@@ -31,3 +31,6 @@ access_token.txt
 
 # Local editor log.
 /.vscode/.server-controller-port.log
+/infra/dashboard/node_modules/
+/infra/dashboard/dist/
+/infra/dashboard/*.tsbuildinfo

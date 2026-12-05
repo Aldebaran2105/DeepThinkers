@@ -12,6 +12,14 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[2]
 WEB = ROOT / "infra" / "web"
+DASHBOARD = ROOT / "infra" / "dashboard"
+MEDIA_TYPES = {
+    ".avif": "image/avif", ".css": "text/css", ".gif": "image/gif",
+    ".html": "text/html; charset=utf-8", ".ico": "image/x-icon",
+    ".jpeg": "image/jpeg", ".jpg": "image/jpeg", ".js": "application/javascript",
+    ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp",
+    ".woff": "font/woff", ".woff2": "font/woff2",
+}
 
 
 def run(command, environment, *, capture=False):
@@ -36,28 +44,59 @@ def outputs(environment, stack):
     return {item["OutputKey"]: item["OutputValue"] for item in json.loads(result)}
 
 
-def publish(environment, stack):
+def build_frontend(environment):
+    run(["npm", "ci", "--prefix", str(DASHBOARD), "--no-fund", "--no-audit"], environment)
+    run(["npm", "run", "build", "--prefix", str(DASHBOARD)], environment)
+
+
+def upload_frontend(environment, values, frontend):
+    source = DASHBOARD / "dist" if frontend == "demo" else WEB
+    index = source / "index.html"
+    if not index.is_file():
+        raise SystemExit(f"No existe {index}.")
+    destination = f"s3://{values['DashboardBucketName']}"
+    for path in sorted(source.rglob("*")):
+        if not path.is_file() or path.is_symlink() or path in (index, source / "config.js"):
+            continue
+        relative = path.relative_to(source)
+        media_type = MEDIA_TYPES.get(path.suffix)
+        if not media_type or any(part.startswith(".") for part in relative.parts):
+            continue
+        cache = (
+            "public,max-age=31536000,immutable"
+            if frontend == "demo" and relative.parts[0] == "assets"
+            else "public,max-age=300"
+        )
+        aws(
+            environment, "s3", "cp", str(path), f"{destination}/{relative.as_posix()}",
+            "--only-show-errors", "--cache-control", cache, "--content-type", media_type,
+        )
+    config_script = None
+    if frontend == "authenticated":
+        config = {
+            "apiBaseUrl": values["HttpApiUrl"],
+            "cognitoDomain": values["CognitoDomainUrl"],
+            "clientId": values["CognitoClientId"],
+            "redirectUri": values["DashboardUrl"],
+        }
+        config_script = "window.DEEPTHINKERS_CONFIG = " + json.dumps(config) + ";\n"
+        with tempfile.TemporaryDirectory(prefix="deepthinkers-web-") as directory:
+            config_file = Path(directory, "config.js")
+            config_file.write_text(config_script, encoding="utf-8", newline="\n")
+            aws(
+                environment, "s3", "cp", str(config_file), f"{destination}/config.js",
+                "--only-show-errors", "--cache-control", "no-cache", "--content-type", "application/javascript",
+            )
+    aws(
+        environment, "s3", "cp", str(index), f"{destination}/index.html", "--only-show-errors",
+        "--cache-control", "no-cache", "--content-type", "text/html; charset=utf-8",
+    )
+    return index.read_bytes(), config_script
+
+
+def publish(environment, stack, frontend="demo"):
     values = outputs(environment, stack)
-    config = {
-        "apiBaseUrl": values["HttpApiUrl"],
-        "cognitoDomain": values["CognitoDomainUrl"],
-        "clientId": values["CognitoClientId"],
-        "redirectUri": values["DashboardUrl"],
-    }
-    config_script = "window.DEEPTHINKERS_CONFIG = " + json.dumps(config) + ";\n"
-    with tempfile.TemporaryDirectory(prefix="deepthinkers-web-") as directory:
-        config_file = Path(directory, "config.js")
-        config_file.write_text(config_script, encoding="utf-8", newline="\n")
-        destination = f"s3://{values['DashboardBucketName']}"
-        for path in sorted(WEB.rglob("*")):
-            if not path.is_file() or path.suffix not in {".js", ".css", ".html", ".png", ".webp", ".woff2", ".ico"}:
-                continue
-            if path.name in {"index.html", "config.js"}:
-                continue
-            relative = path.relative_to(WEB).as_posix()
-            aws(environment, "s3", "cp", str(path), f"{destination}/{relative}", "--only-show-errors", "--cache-control", "public,max-age=300")
-        aws(environment, "s3", "cp", str(config_file), f"{destination}/config.js", "--only-show-errors", "--cache-control", "no-cache", "--content-type", "application/javascript")
-        aws(environment, "s3", "cp", str(WEB / "index.html"), f"{destination}/index.html", "--only-show-errors", "--cache-control", "no-cache", "--content-type", "text/html; charset=utf-8")
+    index, config_script = upload_frontend(environment, values, frontend)
     response = aws(
         environment, "cloudfront", "create-invalidation", "--distribution-id", values["DashboardDistributionId"],
         "--paths", "/*", "--query", "Invalidation.Id", "--output", "text", capture=True,
@@ -67,12 +106,13 @@ def publish(environment, stack):
         values["DashboardDistributionId"], "--id", response.strip(),
     )
     with urlopen(values["DashboardUrl"], timeout=30) as site:
-        if site.status != 200:
-            raise SystemExit("CloudFront no devolvió HTTP 200.")
-    with urlopen(f"{values['DashboardUrl']}config.js", timeout=30) as runtime_config:
-        if runtime_config.read().decode("utf-8") != config_script:
-            raise SystemExit("CloudFront no está sirviendo la configuración de este despliegue.")
-    request = Request(f"{config['apiBaseUrl']}/branches")
+        if site.status != 200 or site.read() != index:
+            raise SystemExit("CloudFront no está sirviendo el HTML de este despliegue.")
+    if config_script is not None:
+        with urlopen(f"{values['DashboardUrl']}config.js", timeout=30) as runtime_config:
+            if runtime_config.read().decode("utf-8") != config_script:
+                raise SystemExit("CloudFront no está sirviendo la configuración de este despliegue.")
+    request = Request(f"{values['HttpApiUrl']}/branches")
     try:
         with urlopen(request, timeout=30):
             raise SystemExit("El API permitió acceso sin identidad.")
@@ -90,6 +130,7 @@ def main():
     parser.add_argument("--stage", default="dev")
     parser.add_argument("--account")
     parser.add_argument("--ml-tenant", default="banco-demo")
+    parser.add_argument("--frontend", choices=("demo", "authenticated"), default="demo")
     parser.add_argument("--monitor-analyzer")
     parser.add_argument("--monitor-tenant")
     parser.add_argument("--monitor-baseline")
@@ -128,6 +169,8 @@ def main():
     if args.action == "outputs":
         for key, value in sorted(outputs(environment, stack).items()):
             print(f"{key}={value}")
+    if args.action in {"deploy", "publish"} and args.frontend == "demo":
+        build_frontend(environment)
     if args.action in {"package", "deploy"}:
         directory = tempfile.mkdtemp(prefix=f"{stack}-")
         command = [
@@ -143,7 +186,7 @@ def main():
         run(command, environment)
         print(f"Paquete en {directory}")
     if args.action in {"deploy", "publish"}:
-        publish(environment, stack)
+        publish(environment, stack, args.frontend)
 
 
 if __name__ == "__main__":
