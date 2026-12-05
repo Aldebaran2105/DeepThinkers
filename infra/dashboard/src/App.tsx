@@ -22,6 +22,7 @@ function BranchCircle({ data: { branch } }: NodeProps<BranchNode>) {
     <Building2 size={21} aria-hidden="true" /><strong>{branch.name}</strong>
     <span>{rate == null ? 'Sin aforo' : `${count(rate)}% de aforo`}</span>
     <span className="node-status">{label}{isSimulatedBranch(branch) && <><br />Simulada</>}</span>
+    {branch.credit && <span title={`Proyección histórica ${branch.credit.prediction_month}`}>{count(branch.credit.total_estimado)} créditos est.</span>}
     <Handle type="source" position={Position.Right} isConnectable={false} />
   </div>;
 }
@@ -47,8 +48,10 @@ const nodeTypes = { branch: BranchCircle };
 const edgeTypes = { radial: RadialEdge };
 
 function buildMap(data: NetworkData) {
+  const credits = new Map(data.graph.nodes.map(node => [node.id, node.data.credit_prediction]));
   const branches = data.branches.map((branch): BranchView => ({ ...branch,
     reading: data.statuses.get(branch.id)?.status ?? null, statusFailed: data.statuses.get(branch.id)?.failed ?? false,
+    credit: credits.get(branch.id),
   }));
   const byId = new Map(branches.map(branch => [branch.id, branch]));
   const apiLayout = data.graph.nodes.some(node => node.position.x !== 0 || node.position.y !== 0);
@@ -56,7 +59,7 @@ function buildMap(data: NetworkData) {
   const nodes = data.graph.nodes.map((node, index): BranchNode => {
     const branch = byId.get(node.id) ?? { id: node.id, code: node.data.code, name: node.data.label, address: null,
       capacity: node.data.capacity, source: isSynthetic(node.data.source) || node.data.occupancy_synthetic ? 'simulated' : 'real',
-      reading: null, statusFailed: false };
+      reading: null, statusFailed: false, credit: node.data.credit_prediction };
     const position = apiLayout ? node.position : data.graph.nodes.length <= positions.length ? positions[index]
       : { x: index % columns * 205, y: Math.floor(index / columns) * 195 };
     return { id: node.id, type: 'branch', position, data: { branch }, ariaLabel: `Sede ${branch.name}` };
@@ -155,6 +158,7 @@ function NetworkMap({ data, reload }: { data: NetworkData; reload: () => void })
     <div className="graph-caption" inert={open}><h1>Red de sedes</h1>
       <p>{nodes.length} sedes en el mapa · {map.edges.length - map.proposals} conexiones de posible apoyo</p>
       {simulated && <p>Incluye datos simulados{map.syntheticLinks && ' · Apoyo simulado: línea punteada'}</p>}
+      {data.summary.credit_opportunity?.available && <p>Crédito: proyección histórica {data.summary.credit_opportunity.prediction_month} · asignación simulada</p>}
       {map.proposals > 0 && <p>{map.proposals} propuestas simuladas, no ejecutadas (líneas moradas)</p>}
       {!nodes.length && <p>No hay sedes en el mapa. Consulta el directorio en Resumen.</p>}
       {failed > 0 && <p role="status">No se pudo consultar el estado de {failed} {failed === 1 ? 'sede' : 'sedes'}.</p>}

@@ -1,0 +1,118 @@
+name: blb
+services:
+  api:
+    build: { context: ., target: runtime }
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-blb}:${POSTGRES_PASSWORD:-blb-local}@postgres:5432/${POSTGRES_DB:-blb}
+      NEO4J_URI: bolt://neo4j:7687
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers"
+    depends_on:
+      postgres: { condition: service_healthy }
+      neo4j: { condition: service_healthy }
+    expose: ["8000"]
+    networks: [private, egress]
+    restart: unless-stopped
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+
+  simulator:
+    build: { context: ., target: runtime }
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-blb}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-blb}
+      NEO4J_URI: bolt://neo4j:7687
+      SIMULATION_INTERVAL_SECONDS: ${SIMULATION_INTERVAL_SECONDS:-5}
+      SIMULATION_SEED: ${SIMULATION_SEED:-2026}
+      SIMULATION_SCENARIO: ${SIMULATION_SCENARIO:-steady}
+      SIM_BRANCH_ARRIVAL_PROFILES: ${SIM_BRANCH_ARRIVAL_PROFILES:-}
+      SIM_BUSINESS_OPEN: ${SIM_BUSINESS_OPEN:-09:00}
+      SIM_BUSINESS_CLOSE: ${SIM_BUSINESS_CLOSE:-17:00}
+      SIM_BUSINESS_TIMEZONE: ${SIM_BUSINESS_TIMEZONE:-America/Lima}
+      SIM_WAVETEC_WAITING_ERROR_SD: ${SIM_WAVETEC_WAITING_ERROR_SD:-0.5}
+      SIM_WAVETEC_SERVING_ERROR_SD: ${SIM_WAVETEC_SERVING_ERROR_SD:-0.5}
+      SIM_VALUE_PER_SERVED_UNIT: ${SIM_VALUE_PER_SERVED_UNIT:-2.5}
+    command: >
+      sh -c 'until python -c "from app.database.postgres import SessionLocal; from app.modules.models import Branch; db=SessionLocal(); ready=bool(db.query(Branch.id).first()); db.close(); raise SystemExit(0 if ready else 1)"; do sleep 5; done; python scripts/run_operational_simulation.py --interval "$${SIMULATION_INTERVAL_SECONDS}" --hours 8760 --seed "$${SIMULATION_SEED}" --scenario "$${SIMULATION_SCENARIO}" --historical-ticks 60'
+    depends_on:
+      postgres: { condition: service_healthy }
+      api: { condition: service_healthy }
+    networks: [private, egress]
+    restart: unless-stopped
+    mem_limit: 512m
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+
+  test:
+    build: { context: ., target: test }
+    env_file: .env
+    profiles: [test]
+    depends_on:
+      postgres: { condition: service_healthy }
+      neo4j: { condition: service_healthy }
+    networks: [private, egress]
+    command: ["pytest", "-q", "-p", "no:cacheprovider"]
+
+  postgres:
+    image: postgres:16.9-bookworm
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-blb}
+      POSTGRES_USER: ${POSTGRES_USER:-blb}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-blb-local}
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    networks: [private]
+    restart: unless-stopped
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+
+  neo4j:
+    image: neo4j:5.26.5-community
+    environment:
+      NEO4J_AUTH: ${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:?Set NEO4J_PASSWORD in .env}
+      NEO4J_server_memory_heap_initial__size: 512m
+      NEO4J_server_memory_heap_max__size: 1g
+      NEO4J_server_memory_pagecache_size: 512m
+    volumes: [neo4j_data:/data, neo4j_logs:/logs]
+    networks: [private]
+    restart: unless-stopped
+    mem_limit: 2g
+    healthcheck:
+      test: ["CMD-SHELL", "cypher-shell -u neo4j -p $${NEO4J_AUTH#neo4j/} 'RETURN 1'"]
+      interval: 20s
+      timeout: 10s
+      retries: 10
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+
+  nginx:
+    image: nginx:1.28.0-alpine
+    depends_on:
+      api: { condition: service_healthy }
+    ports: ["${HTTP_PORT:-8080}:80"]
+    volumes:
+      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./infra/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./infra/nginx/proxy-params.conf:/etc/nginx/conf.d/proxy-params.conf:ro
+      - ./infra/acme:/var/www/certbot:ro
+    networks: [egress]
+    restart: unless-stopped
+    mem_limit: 128m
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+
+networks:
+  private:
+    internal: true
+  egress: {}
+volumes:
+  postgres_data:
+  neo4j_data:
+  neo4j_logs:

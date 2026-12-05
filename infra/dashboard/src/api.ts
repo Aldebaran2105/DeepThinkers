@@ -10,10 +10,15 @@ export type BranchStatus = {
   waiting_customers: number | null; customers_in_service: number | null; virtual_tickets: number | null;
   staff_present: number | null; updated_at: string | null; source: string;
 };
+export type CreditPrediction = {
+  branch_id: string; id_sede: string; clientes_asignados: number; total_estimado: number;
+  expected_disbursement_rate: number | null; opportunity_rank: number | null;
+};
 type Graph = {
   source: string;
   nodes: { id: string; position: { x: number; y: number }; data: {
     label: string; code: string; capacity: number | null; source: string; occupancy_synthetic: boolean;
+    credit_prediction?: (CreditPrediction & { prediction_month: string; model_version: string }) | null;
   } }[];
   edges: { id: string; source: string; target: string; type: 'support' | 'recommendation';
     data: { simulated?: boolean; synthetic?: boolean } }[];
@@ -23,6 +28,11 @@ export type Summary = {
   total_branches: number; simulated_branch_count: number; active_recommendations: number;
   time: string;
   metrics: Record<'occupancy' | 'pending_tickets' | 'available_advisors' | 'average_wait', Metric>;
+  credit_opportunity?: {
+    available: boolean; status?: string; cohort_size?: number; expected_count?: number;
+    prediction_month?: string; as_of?: string; model_version?: string;
+    expected_disbursement_rate?: number | null;
+  };
 };
 type StatusResult = { status: BranchStatus | null; failed: boolean };
 export type NetworkData = Awaited<ReturnType<typeof loadNetwork>>;

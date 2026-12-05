@@ -2,7 +2,10 @@ import { ArrowLeft, BarChart3, Building2, Gauge, UsersRound } from 'lucide-react
 import type { ReactNode } from 'react';
 import type { Branch, BranchStatus, NetworkData, Summary } from './api';
 
-export type BranchView = Branch & { reading: BranchStatus | null; statusFailed: boolean };
+export type BranchView = Branch & {
+  reading: BranchStatus | null; statusFailed: boolean;
+  credit?: NetworkData['graph']['nodes'][number]['data']['credit_prediction'];
+};
 const format = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 1 });
 export const count = (value: number | null | undefined) => value == null ? '—' : format.format(value);
 const at = (value: string) => new Date(value).toLocaleString('es-PE');
@@ -74,7 +77,11 @@ export function BranchDetails({ branch, back, fromSummary }: { branch: BranchVie
       { icon: UsersRound, label: 'Personal presente', value: count(reading?.staff_present), detail: `Clientes en servicio: ${count(reading?.customers_in_service)}` },
     ]} />
     <div className="overview-grid">
-      <Card title="Demanda de crédito"><p className="panel-message">No hay una previsión de demanda disponible en el API.</p></Card>
+      <Card title="Oportunidad crediticia" subtitle={branch.credit ? `Proyección histórica ${branch.credit.prediction_month} · asignación simulada` : undefined}>
+        <p className="panel-message">{branch.credit
+          ? `${count(branch.credit.total_estimado)} desembolsos estimados de ${count(branch.credit.clientes_asignados)} clientes evaluados. No equivale a visitas.`
+          : 'No hay una proyección validada disponible.'}</p>
+      </Card>
       <Card title="Aforo de la sede" subtitle="Consulta de solo lectura"><BranchTable branches={[branch]} /></Card>
     </div>
   </main></>;
@@ -88,6 +95,7 @@ export function NetworkSummary({ summary, branches, back, open }: {
     if (!entry.available || entry.value == null) return { value: '—', detail: 'Sin datos' };
     return { value: `${count(entry.value)}${suffix}`, detail: provenance(entry.provenance.source) };
   }
+  const credit = summary.credit_opportunity;
   return <><ViewSidebar back={back} /><main className="branch-details">
     <header className="detail-title"><p className="executive-label">Vista ejecutiva</p><h1 tabIndex={-1}>Resumen de la red</h1>
       <p>{count(summary.total_branches)} sedes · {count(summary.simulated_branch_count)} simuladas · {at(summary.time)}</p>
@@ -99,6 +107,14 @@ export function NetworkSummary({ summary, branches, back, open }: {
       { icon: Gauge, label: 'Espera media', ...metric('average_wait', ' s') },
       { icon: UsersRound, label: 'Asesores disponibles', ...metric('available_advisors') },
     ]} />
+    {credit?.available && <Card title="Oportunidad crediticia" subtitle={`Proyección histórica ${credit.prediction_month} · asignación por sede simulada`}>
+      <Metrics items={[
+        { icon: BarChart3, label: 'Desembolsos estimados', value: count(credit.expected_count) },
+        { icon: UsersRound, label: 'Cartera evaluada', value: count(credit.cohort_size) },
+        { icon: Gauge, label: 'Tasa esperada', value: credit.expected_disbursement_rate == null ? '—' : `${count(credit.expected_disbursement_rate * 100)}%` },
+      ]} />
+      <p className="panel-message">Modelo: {credit.model_version} · Corte: {credit.as_of?.slice(0, 10)} · Sincronización: {credit.status ?? '—'}</p>
+    </Card>}
     <Card title="Sedes" subtitle="El aforo físico y los tickets son medidas distintas."><BranchTable branches={branches} open={open} /></Card>
   </main></>;
 }

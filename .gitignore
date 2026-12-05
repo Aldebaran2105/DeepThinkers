@@ -34,3 +34,8 @@ access_token.txt
 /infra/dashboard/node_modules/
 /infra/dashboard/dist/
 /infra/dashboard/*.tsbuildinfo
+
+# BankVision raw image corpus and local review/annotation artifacts.
+/api-MVP/data/bankvision/raw/
+/api-MVP/data/bankvision/review/
+/api-MVP/data/bankvision/annotations.local.json

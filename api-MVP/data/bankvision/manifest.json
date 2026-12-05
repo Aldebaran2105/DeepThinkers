@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "status": "blocked_missing_user_candidate_urls",
+  "rights_default": "pending",
+  "download_enabled": false,
+  "candidates": []
+}

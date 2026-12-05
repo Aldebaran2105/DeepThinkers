@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/
+*.py[cod]
+*.egg-info/
+data/bankvision/raw/
+data/bankvision/reviewed/
+data/bankvision/annotations/*.json
+data/bankvision/demo_safe/*
+data/bankvision/benchmark/*
+data/bankvision/reports/*.json
+backups/

@@ -1,0 +1,16 @@
+.git
+.env
+.venv
+__pycache__
+.pytest_cache
+.ruff_cache
+docs
+infra/terraform/.terraform
+*.tfstate*
+data/bankvision/raw
+data/bankvision/reviewed
+data/bankvision/demo_safe
+data/bankvision/benchmark
+data/bankvision/annotations
+data/bankvision/reports
+data/bankvision/annotations.local.json

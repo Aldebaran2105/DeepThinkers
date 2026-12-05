@@ -1,0 +1,44 @@
+[project]
+name = "oportunia-api"
+version = "0.1.0"
+description = "OportunIA modular operations API MVP"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi==0.115.12",
+  "pydantic==2.11.5",
+  "uvicorn[standard]==0.34.2",
+  "pydantic-settings==2.9.1",
+  "sqlalchemy==2.0.41",
+  "alembic==1.16.1",
+  "psycopg[binary]==3.2.9",
+  "neo4j==5.28.1",
+  "pwdlib[argon2]==0.2.1",
+  "PyJWT==2.10.1",
+  "boto3==1.38.36",
+  "httpx==0.28.1",
+  "numpy==2.2.6",
+  "scipy==1.15.3",
+  "simpy==4.1.1",
+  "ortools==9.12.4544",
+  "python-multipart==0.0.20",
+  "email-validator==2.2.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==8.4.0", "pytest-asyncio==1.0.0", "ruff==0.11.13"]
+
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+exclude = ["tests*", "alembic*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
