@@ -298,3 +298,12 @@ Git y bitácora revisados. Retirar recursos de tickets, integrar el modelo conge
 
 ## Guía de redeploy y carga privada · 2026-12-05
 Git y bitácora revisados. Consolidar en README_EC2.md los pasos para actualizar un stack existente, subir los cinco insumos a S3, ejecutar y verificar SageMaker y publicar el agregado.
+
+## Identidad Executive Banking · 2026-12-05
+Git y bitácora revisados. Aplicar la paleta, tipografía y estados al frontend BLB.
+
+## Transiciones del panel ejecutivo · 2026-12-05
+Git y bitácora revisados. Ajustar el detalle según referencia y animar ida y vuelta al mapa.
+
+## Retirar Cognito · 2026-12-05
+Git y bitácora revisados. Preparar integración JWT externa manteniendo autorización por organización y retiro seguro de Cognito.

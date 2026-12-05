@@ -106,7 +106,7 @@ function BranchCircle({ data, isConnectable }: NodeProps<BranchNode>) {
   const { branch } = data;
   return <div className={`branch-circle ${branchStatus(branch).type}`}>
     <Handle type="target" position={Position.Left} isConnectable={isConnectable} aria-label="Entrada de conexión" />
-    <Building2 size={21} aria-hidden="true" /><strong>{branch.name}</strong><span>{count(occupancyRate(branch))}% de aforo</span>
+    <Building2 size={21} aria-hidden="true" /><strong>{branch.name}</strong><span>{count(occupancyRate(branch))}% de aforo</span><span className="node-status">{branchStatus(branch).label}</span>
     <Handle type="source" position={Position.Right} isConnectable={isConnectable} aria-label="Salida de conexión" />
   </div>;
 }
@@ -152,9 +152,8 @@ function BranchDetails({ branch, back, update }: {
   const [editingOccupancy, setEditingOccupancy] = useState(false);
   const share = branch.capacity / initialBranches.reduce((total, item) => total + item.capacity, 0);
   const expected = demandSeries(period).reduce((total, point) => total + Math.round(point.expected * share), 0);
-  return <main className="branch-details">
-    <button type="button" className="secondary" onClick={back}><ArrowLeft size={17} /> Volver al mapa</button>
-    <header className="detail-title"><p>{branch.district} · Datos sintéticos</p><h1>{branch.name}</h1></header>
+  return <><aside className="detail-sidebar" aria-label="Navegación"><p>Operación de red</p><button type="button" className="secondary" onClick={back}><ArrowLeft size={17} /> Volver al mapa</button></aside><main className="branch-details">
+    <header className="detail-title"><p className="executive-label">Vista ejecutiva</p><h1 tabIndex={-1}>{branch.name}</h1><p>{branch.district} · Cifras ilustrativas</p></header>
     <div className="metrics">
       {[
         { icon: BarChart3, label: 'Solicitudes estimadas', value: count(expected), detail: period },
@@ -171,7 +170,7 @@ function BranchDetails({ branch, back, update }: {
       update({ ...branch, occupancy });
       setEditingOccupancy(false);
     }} />}
-  </main>;
+  </main></>;
 }
 
 function NetworkMap({ entered }: { entered: boolean }) {
@@ -179,6 +178,12 @@ function NetworkMap({ entered }: { entered: boolean }) {
   const [edges, setEdges, onEdgesChange] = useEdgesState(seed().edges);
   const [editing, setEditing] = useState(false);
   const [current, setCurrent] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const detail = useRef<HTMLDivElement>(null);
+  const previousNode = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (current && !editing) detail.current?.querySelector('h1')?.focus();
+  }, [current, editing]);
   const [adding, setAdding] = useState(false);
   const selected = nodes.find(node => node.id === current);
   const physics = useRef<Simulation<Body, Link> | null>(null);
@@ -276,13 +281,18 @@ function NetworkMap({ entered }: { entered: boolean }) {
         nodesDraggable={entered} nodeDragThreshold={5} nodesConnectable={entered && editing} elementsSelectable={entered}
         onNodeDragStart={(_, node) => startDrag(node)} onNodeDrag={(_, node) => drag(node)} onNodeDragStop={(_, node) => drag(node, true)}
         deleteKeyCode={null} elevateEdgesOnSelect={false} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={connect}
-        onNodeClick={(_, node) => { setAdding(false); setCurrent(node.id); }}
+        onNodeClick={(event, node) => {
+          previousNode.current = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+          setLeaving(false);
+          setAdding(false);
+          setCurrent(node.id);
+        }}
         onEdgeClick={(_, edge) => {
           if (editing) setEdges(items => items.map(item => ({ ...item, selected: item.id === edge.id })));
         }}
         onPaneClick={() => { setCurrent(null); setAdding(false); }} nodesFocusable={entered} edgesFocusable={entered && editing}
         proOptions={{ hideAttribution: true }}>
-        <Background gap={26} size={1.3} color="#d2d1cf" bgColor="#fff" />
+        <Background gap={26} size={1.3} color="#CBD5E1" bgColor="#fff" />
         {entered && <Controls showInteractive={false} />}
       </ReactFlow>
     </div>
@@ -307,8 +317,18 @@ function NetworkMap({ entered }: { entered: boolean }) {
           {selected && <button type="button" className="secondary" onClick={remove}>Quitar sede</button>}</div>
       </form>}
     </aside>}
-    {entered && selected && !editing && <div className="detail-screen"><BranchDetails key={selected.id} branch={selected.data.branch}
-      update={update} back={() => setCurrent(null)} /></div>}
+    {entered && selected && !editing && <div ref={detail} className={`detail-screen ${leaving ? 'detail-leaving' : 'detail-entering'}`}
+      onAnimationEnd={event => {
+        if (!leaving || event.target !== event.currentTarget) return;
+        setCurrent(null);
+        setLeaving(false);
+        requestAnimationFrame(() => previousNode.current?.focus());
+      }}
+      onKeyDown={event => {
+        if (event.key === 'Escape' && !(event.target instanceof Element && event.target.closest('dialog'))) setLeaving(true);
+      }}>
+      <BranchDetails key={selected.id} branch={selected.data.branch} update={update} back={() => setLeaving(true)} />
+    </div>}
   </>;
 }
 

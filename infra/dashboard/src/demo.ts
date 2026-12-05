@@ -36,10 +36,10 @@ export function demandSeries(period: Period) {
 }
 
 export function branchStatus(branch: Branch) {
-  if (branch.occupancy > branch.capacity) return { type: 'full', label: 'Sobre aforo' };
-  if (branch.occupancy === branch.capacity) return { type: 'full', label: 'Aforo completo' };
+  if (branch.occupancy > branch.capacity) return { type: 'full', label: 'Saturada ? sobre aforo' };
+  if (branch.occupancy === branch.capacity) return { type: 'full', label: 'Saturada ? aforo completo' };
   if (branch.occupancy / branch.capacity >= 0.8) return { type: 'busy', label: 'Alta ocupación' };
-  return { type: 'normal', label: 'Disponible' };
+  return { type: 'normal', label: 'Óptima' };
 }
 
 const candidateCosts = [

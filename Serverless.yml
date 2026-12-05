@@ -17,10 +17,9 @@ provider:
       tenantJwt:
         type: jwt
         identitySource: $request.header.Authorization
-        issuerUrl:
-          Fn::GetAtt: [TenantUsers, ProviderURL]
+        issuerUrl: ${env:BLB_JWT_ISSUER}
         audience:
-          - Ref: TenantWebClient
+          - ${env:BLB_JWT_AUDIENCE}
   stackTags:
     Project: DeepThinkers
     Environment: ${sls:stage}
@@ -212,8 +211,8 @@ resources:
                 ContentSecurityPolicy:
                   Fn::Sub: >-
                     default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:;
-                    connect-src 'self' https://*.execute-api.${AWS::Region}.${AWS::URLSuffix} https://*.auth.${AWS::Region}.amazoncognito.com;
-                    object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://*.auth.${AWS::Region}.amazoncognito.com
+                    connect-src 'self' https://*.execute-api.${AWS::Region}.${AWS::URLSuffix};
+                    object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'
       DashboardDistribution:
         Type: AWS::CloudFront::Distribution
         Properties:
@@ -259,62 +258,6 @@ resources:
                   - {Fn::Sub: '${DashboardBucket.Arn}/*'}
                 Condition:
                   Bool: {'aws:SecureTransport': 'false'}
-      TenantUsers:
-        Type: AWS::Cognito::UserPool
-        DeletionPolicy: Retain
-        UpdateReplacePolicy: Retain
-        Properties:
-          UserPoolName: deepthinkers-${sls:stage}
-          UserPoolTier: ESSENTIALS
-          UsernameConfiguration: {CaseSensitive: false}
-          AdminCreateUserConfig: {AllowAdminCreateUserOnly: true}
-          AutoVerifiedAttributes: [email]
-          MfaConfiguration: 'ON'
-          EnabledMfas: [SOFTWARE_TOKEN_MFA]
-          AccountRecoverySetting:
-            RecoveryMechanisms:
-              - {Name: verified_email, Priority: 1}
-          Policies:
-            PasswordPolicy:
-              MinimumLength: 14
-              RequireLowercase: true
-              RequireUppercase: true
-              RequireNumbers: true
-              RequireSymbols: true
-              TemporaryPasswordValidityDays: 3
-          Schema:
-            - Name: tenant_id
-              AttributeDataType: String
-              Mutable: false
-              StringAttributeConstraints: {MinLength: '1', MaxLength: '64'}
-      TenantWebClient:
-        Type: AWS::Cognito::UserPoolClient
-        Properties:
-          ClientName: deepthinkers-dashboard
-          UserPoolId: {Ref: TenantUsers}
-          GenerateSecret: false
-          PreventUserExistenceErrors: ENABLED
-          EnableTokenRevocation: true
-          AccessTokenValidity: 15
-          IdTokenValidity: 15
-          RefreshTokenValidity: 1
-          TokenValidityUnits: {AccessToken: minutes, IdToken: minutes, RefreshToken: days}
-          ReadAttributes: [email, email_verified, 'custom:tenant_id']
-          WriteAttributes: [email]
-          ExplicitAuthFlows: [ALLOW_REFRESH_TOKEN_AUTH]
-          SupportedIdentityProviders: [COGNITO]
-          AllowedOAuthFlowsUserPoolClient: true
-          AllowedOAuthFlows: [code]
-          AllowedOAuthScopes: [openid]
-          CallbackURLs:
-            - {Fn::Sub: 'https://${DashboardDistribution.DomainName}/'}
-          LogoutURLs:
-            - {Fn::Sub: 'https://${DashboardDistribution.DomainName}/'}
-      TenantWebDomain:
-        Type: AWS::Cognito::UserPoolDomain
-        Properties:
-          UserPoolId: {Ref: TenantUsers}
-          Domain: {Fn::Sub: 'dt-${sls:stage}-${AWS::AccountId}-${AWS::Region}'}
       ModelData:
         Type: AWS::S3::Bucket
         DeletionPolicy: Retain
@@ -477,9 +420,6 @@ resources:
       DashboardBucketName: {Value: {Ref: DashboardBucket}}
       DashboardDistributionId: {Value: {Ref: DashboardDistribution}}
       DashboardUrl: {Value: {Fn::Sub: 'https://${DashboardDistribution.DomainName}/'}}
-      CognitoDomainUrl: {Value: {Fn::Sub: 'https://${TenantWebDomain}.auth.${AWS::Region}.amazoncognito.com'}}
-      CognitoUserPoolId: {Value: {Ref: TenantUsers}}
-      CognitoClientId: {Value: {Ref: TenantWebClient}}
       DataBucket: {Value: {Ref: ModelData}}
       ModelRepositoryUri: {Value: {Fn::GetAtt: [ModelRepository, RepositoryUri]}}
       SageMakerRoleArn: {Value: {Fn::GetAtt: [SageMakerExecution, Arn]}}

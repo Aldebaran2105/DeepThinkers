@@ -1,4 +1,4 @@
-import '@fontsource-variable/manrope/wght.css';
+import '@fontsource-variable/inter/wght.css';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './styles.css';
