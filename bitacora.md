@@ -307,3 +307,11 @@ Git y bitácora revisados. Ajustar el detalle según referencia y animar ida y v
 
 ## Retirar Cognito · 2026-12-05
 Git y bitácora revisados. Preparar integración JWT externa manteniendo autorización por organización y retiro seguro de Cognito.
+
+## Distribución local de cartera · 2026-12-05
+Git y bitácora revisados. Inspeccionar ZIP privado y asignar clientes a diez sedes sin modificar insumos oficiales ni subir a AWS.
+- Verificados 68.248 registros únicos, diez sedes y entre 6.824 y 6.825 clientes por sede. Asignación sintética en un CSV local excluido de Git.
+
+## SageMaker por sede · 2026-12-05
+Git y bitácora revisados. Cargar nueva corrida privada con mapa separado y agregar por sede solo después de la inferencia.
+- SageMaker Processing completó la corrida por sede en la cuenta de destino autorizada. Verificados 68.248 registros, diez sedes y 13.524 desembolsos estimados; el total coincide con la suma de los veinte lotes. Insumos y resultados en S3 privado.

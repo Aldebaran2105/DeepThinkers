@@ -21,7 +21,7 @@ def test_sagemaker_frozen_cohort(tmp_path):
         pytest.skip("El runtime congelado requiere interpret-core 0.7.6.")
     if ebm_version != "0.7.6":
         pytest.skip("Instala las dependencias fijadas de SageMaker.")
-    from infra.ml.frozen_runtime import COHORT_SIZE, run
+    from infra.ml.frozen_runtime import BRANCH_FILE, COHORT_SIZE, run
 
     source = tmp_path / "data"
     source.mkdir()
@@ -57,9 +57,14 @@ def test_sagemaker_frozen_cohort(tmp_path):
         ID: test[ID].to_numpy(), LOT: np.repeat(lot_ids, [3413] * 8 + [3412] * 12),
     })
     mapping.to_csv(source / "mapa_lotes_reto3.csv", index=False)
+    branch_ids = sorted("mi si su ln lm pb sm jm co at".split())
+    pd.DataFrame({
+        ID: test[ID],
+        "ID_SEDE": np.resize(branch_ids, COHORT_SIZE),
+    }).iloc[::-1].to_csv(source / BRANCH_FILE, index=False)
 
     output = tmp_path / "output"
-    portfolio = run(source, ROOT / "configs", output)
+    portfolio = run(source, ROOT / "configs", output, require_branches=True)
 
     assert set(portfolio) == {"cohort_size", "expected_count", "as_of", "model_version"}
     assert portfolio["cohort_size"] == COHORT_SIZE
@@ -67,6 +72,10 @@ def test_sagemaker_frozen_cohort(tmp_path):
         submission = list(csv.DictReader(handle))
     assert [row[LOT] for row in submission] == lot_ids
     assert portfolio["expected_count"] == sum(int(row[VALUE]) for row in submission)
+    branches = pd.read_csv(output / "report/demanda_por_sede.csv")
+    assert branches["ID_SEDE"].tolist() == branch_ids
+    assert branches["CLIENTES_ASIGNADOS"].sum() == COHORT_SIZE
+    assert branches[VALUE].sum() == portfolio["expected_count"]
     assert (output / "model/model.joblib").stat().st_size > 0
     drift = json.loads((output / "report/drift.json").read_text(encoding="utf-8"))
     assert drift["guard_weight"] > 0

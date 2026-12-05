@@ -15,6 +15,10 @@ export const initialBranches: Branch[] = [
   { id: 'ln', name: 'Los Olivos', district: 'Lima Norte', occupancy: 82, capacity: 80, staff: 6, target: 8 },
   { id: 'lm', name: 'La Molina', district: 'Lima Este', occupancy: 37, capacity: 60, staff: 8, target: 7 },
   { id: 'pb', name: 'Pueblo Libre', district: 'Lima Centro', occupancy: 46, capacity: 60, staff: 7, target: 7 },
+  { id: 'sm', name: 'San Miguel', district: 'Lima Oeste', occupancy: 43, capacity: 65, staff: 6, target: 8 },
+  { id: 'jm', name: 'Jesús María', district: 'Lima Centro', occupancy: 66, capacity: 80, staff: 8, target: 9 },
+  { id: 'co', name: 'Comas', district: 'Lima Norte', occupancy: 51, capacity: 75, staff: 7, target: 8 },
+  { id: 'at', name: 'Ate', district: 'Lima Este', occupancy: 57, capacity: 70, staff: 7, target: 9 },
 ];
 
 const weeks = ['3 nov', '10 nov', '17 nov', '24 nov', '1 dic', '8 dic', '15 dic', '22 dic'];
@@ -43,14 +47,14 @@ export function branchStatus(branch: Branch) {
 }
 
 const candidateCosts = [
-  [18, 8, 24, 38, 34, 14],
-  [14, 22, 9, 28, 11, 17],
-  [20, 24, 27, 11, 35, 13],
-  [27, 30, 13, 29, 7, 21],
-  [12, 9, 18, 26, 24, 15],
-  [32, 21, 26, 8, 35, 9],
-  [21, 14, 10, 35, 12, 20],
-  [16, 8, 16, 42, 30, 11],
+  [18, 8, 24, 38, 34, 14, 19, 12, 34, 41],
+  [14, 22, 9, 28, 11, 17, 23, 18, 31, 15],
+  [20, 24, 27, 11, 35, 13, 17, 15, 10, 37],
+  [27, 30, 13, 29, 7, 21, 29, 22, 35, 9],
+  [12, 9, 18, 26, 24, 15, 20, 10, 29, 30],
+  [32, 21, 26, 8, 35, 9, 11, 14, 12, 38],
+  [21, 14, 10, 35, 12, 20, 27, 16, 36, 14],
+  [16, 8, 16, 42, 30, 11, 13, 9, 37, 30],
 ];
 
 export const workers = candidateCosts.map((costs, index) => ({ id: `COL-${31 + index}`, costs }));

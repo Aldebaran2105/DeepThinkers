@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import ks_2samp
 
-from tadq.data import CATS, DATE, LOT, RESERVED, VALUE, Y, load_competition, require, sha
+from tadq.data import CATS, DATE, ID, LOT, RESERVED, VALUE, Y, load_competition, require, sha
 from tadq.delivery import counts, validate_csv
 from tadq.research.final_portfolio import fit, infer
 
@@ -28,6 +28,7 @@ MODEL_VERSION = "ebm-rff-mediana-acotada-v1"
 REFERENCE_MONTHS = ["2025-05", "2025-06", "2025-07", "2025-08"]
 COHORT_AS_OF = "2025-09-30"
 COHORT_SIZE = 68_248
+BRANCH_FILE = "asignacion_sedes.csv"
 
 
 def read_json(path):
@@ -72,7 +73,17 @@ def feature_drift(train, cohort, fields):
     return statistics
 
 
-def run(data_dir, config_dir, output_dir, *, expected_rows=COHORT_SIZE):
+def branch_assignments(path, cohort_ids):
+    mapping = pd.read_csv(path, dtype="string")
+    require(list(mapping) == [ID, "ID_SEDE"], "Esquema de sedes incorrecto.")
+    require(mapping.notna().all().all() and mapping[ID].is_unique
+            and set(mapping[ID]) == set(cohort_ids), "El mapa de sedes debe cubrir toda la cartera una sola vez.")
+    require(mapping["ID_SEDE"].str.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}").all()
+            and mapping["ID_SEDE"].nunique() == 10, "Se requieren diez sedes con identificadores válidos.")
+    return cohort_ids.map(mapping.set_index(ID)["ID_SEDE"])
+
+
+def run(data_dir, config_dir, output_dir, *, expected_rows=COHORT_SIZE, require_branches=False):
     missing = [name for name in INPUTS if not (data_dir / name).is_file()]
     require(not missing, "Falta cargar: " + ", ".join(missing))
     verify_model_config(config_dir)
@@ -89,6 +100,9 @@ def run(data_dir, config_dir, output_dir, *, expected_rows=COHORT_SIZE):
     require(train.groupby(months)[Y].nunique().eq(2).all(), "Cada corte histórico necesita casos de ambas clases.")
     require(test[DATE].dt.strftime("%Y-%m-%d").eq(COHORT_AS_OF).all(), "La cartera debe usar el corte del 30 de septiembre de 2025.")
     require(len(test) == expected_rows, f"La cartera debe contener exactamente {expected_rows} filas.")
+    branch_path = data_dir / BRANCH_FILE
+    require(not require_branches or branch_path.is_file(), "Falta el mapa de sedes.")
+    branches = branch_assignments(branch_path, test[ID]) if branch_path.is_file() else None
     sheet = pd.read_csv(template, dtype={LOT: "string"})
     require(sheet[LOT].tolist() == [f"L{n:02d}" for n in range(1, 21)], "La plantilla debe incluir L01 a L20 en orden.")
 
@@ -111,6 +125,14 @@ def run(data_dir, config_dir, output_dir, *, expected_rows=COHORT_SIZE):
     submission = report_dir / "submission.csv"
     sheet.assign(**{VALUE: values}).to_csv(submission, index=False, mode="x", lineterminator="\n")
     validate_csv(submission, template, mapping)
+    if branches is not None:
+        branch_ids, site_ids = np.unique(branches.to_numpy(dtype=str), return_inverse=True)
+        assigned = np.bincount(site_ids)
+        expected = counts(scores, site_ids, branch_ids)
+        require(expected.sum() == values.sum(), "El total por sede no coincide con el total por lote.")
+        pd.DataFrame({"ID_SEDE": branch_ids, "CLIENTES_ASIGNADOS": assigned, "TOTAL_ESTIMADO": expected}).to_csv(
+            report_dir / "demanda_por_sede.csv", index=False, mode="x", lineterminator="\n",
+        )
     write_json(report_dir / "drift.json", {
         "reference_rows": len(train),
         "cohort_rows": len(test),
@@ -122,7 +144,7 @@ def run(data_dir, config_dir, output_dir, *, expected_rows=COHORT_SIZE):
         "model_version": MODEL_VERSION,
         "history": REFERENCE_MONTHS,
         "cohort_as_of": COHORT_AS_OF,
-        "inputs": {name: sha(data_dir / name) for name in INPUTS},
+        "inputs": {name: sha(data_dir / name) for name in (*INPUTS, *((BRANCH_FILE,) if branches is not None else ()))},
         "config": {name: sha(config_dir / name) for name in (*CONFIGS, SELECTION)},
         "model_sha256": sha(model_path),
         "submission_sha256": sha(submission),
@@ -143,9 +165,10 @@ def main():
     parser.add_argument("--input-dir", type=Path, default=Path("/opt/ml/processing/input/data"))
     parser.add_argument("--output-dir", type=Path, default=Path("/opt/ml/processing/output"))
     parser.add_argument("--config-dir", type=Path, default=Path(__file__).resolve().parent / "configs")
+    parser.add_argument("--require-branches", action="store_true")
     args = parser.parse_args()
     try:
-        run(args.input_dir, args.config_dir, args.output_dir)
+        run(args.input_dir, args.config_dir, args.output_dir, require_branches=args.require_branches)
     except Exception as error:
         raise SystemExit(f"El procesamiento falló ({type(error).__name__}). Verifica el contrato privado de los insumos.") from None
     print("Procesamiento completo. Resultados escritos en el destino privado.", flush=True)

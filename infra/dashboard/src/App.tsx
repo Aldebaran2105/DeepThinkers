@@ -99,8 +99,10 @@ const nodeDiameter = 134;
 const dragReach = nodeDiameter;
 
 const positions = [{ x: 360, y: 235 }, { x: 100, y: 100 }, { x: 625, y: 83 },
-  { x: 681, y: 345 }, { x: 397, y: 483 }, { x: 91, y: 390 }];
-const connections = [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 5], [2, 3], [3, 4]];
+  { x: 681, y: 345 }, { x: 397, y: 483 }, { x: 91, y: 390 },
+  { x: -94, y: 236 }, { x: 363, y: -32 }, { x: 865, y: 205 }, { x: 628, y: 549 }];
+const connections = [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 5], [2, 3], [3, 4],
+  [1, 6], [5, 6], [1, 7], [2, 7], [2, 8], [3, 8], [3, 9], [4, 9]];
 
 function BranchCircle({ data, isConnectable }: NodeProps<BranchNode>) {
   const { branch } = data;

@@ -255,7 +255,7 @@ printf 'Bucket privado: %s\nRuta de carga: %s\n' "$DT_BUCKET" "$DT_INPUT"
 
 1. En la consola de AWS abre **S3 → Buckets** y selecciona el bucket que imprimió `DT_BUCKET`. También puedes obtener su nombre en **CloudFormation → Stacks → tu stack → Outputs → DataBucket**. El bucket del frontend es `DashboardBucketName`. Usa `DataBucket` para estos archivos.
 2. En **Objects**, entra o usa **Create folder** para crear, de uno en uno, `ml`, el valor de `MlTenant`, `input` y `reto3-v1`. Si el tenant es `banco-demo`, la ruta final es `s3://<DataBucket>/ml/banco-demo/input/reto3-v1/`.
-3. Dentro de `reto3-v1/`, pulsa **Upload → Add files** y elige los cinco archivos de la tabla. Deja los nombres exactos y coloca los archivos en la raíz de ese prefijo. Mantén activado **Block all public access** y usa el cifrado predeterminado del bucket. Pulsa **Upload** y comprueba que los cinco objetos indiquen carga exitosa. [Subir objetos desde S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/upload-objects.html)
+3. Dentro del prefijo elegido, pulsa **Upload → Add files** y elige los cinco archivos de la tabla. Agrega el mapa de sedes si la corrida usa esa asignación. Deja los nombres exactos y coloca los archivos en la raíz de ese prefijo. Mantén activado **Block all public access** y usa el cifrado predeterminado del bucket. Pulsa **Upload** y comprueba que todos los objetos indiquen carga exitosa. [Subir objetos desde S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/upload-objects.html)
 
 | Archivo | Qué debe contener |
 | --- | --- |
@@ -265,6 +265,8 @@ printf 'Bucket privado: %s\nRuta de carga: %s\n' "$DT_BUCKET" "$DT_INPUT"
 | `plantilla_envio_reto3.csv` | Plantilla oficial con los 20 lotes de `L01` a `L20`. |
 | `diccionario.xlsx` | Diccionario oficial en Excel. |
 
+Para generar la demanda por sede, usa un prefijo nuevo, por ejemplo `reto3-sedes-v1`, y agrega `asignacion_sedes.csv` junto con los cinco archivos oficiales. El mapa debe contener las columnas `ID_REGISTRO` e `ID_SEDE`, cubrir los 68.248 registros exactamente una vez e incluir diez sedes.
+
 La consola toma los archivos del equipo desde el que se abre el navegador. Si los archivos ya están en una carpeta privada de la EC2, usa la carga por CLI desde allí. El bloque primero comprueba la cuenta y la presencia local de los cinco archivos. Los insumos privados se mantienen fuera de Git.
 
 ```bash
@@ -273,6 +275,9 @@ read -rp "Ruta privada de la EC2 con los cinco archivos: " DT_DATA_DIR
   set -e
   python3 infra/aws/deploy.py check --region "$AWS_REGION" --account "$DT_ACCOUNT"
   inputs=(entrenamiento.csv prueba.csv mapa_lotes_reto3.csv plantilla_envio_reto3.csv diccionario.xlsx)
+  if [ -f "$DT_DATA_DIR/asignacion_sedes.csv" ]; then
+    inputs+=(asignacion_sedes.csv)
+  fi
   for filename in "${inputs[@]}"; do
     test -s "$DT_DATA_DIR/$filename" || { printf 'Falta o está vacío: %s\n' "$filename"; exit 1; }
   done
@@ -288,7 +293,7 @@ Verifica los objetos y sus tamaños sin imprimir el contenido.
 aws s3 ls "$DT_INPUT" --region "$AWS_REGION" --summarize
 ```
 
-Deberías ver los cuatro CSV y el Excel, todos con contenido. La consola de S3 puede mostrar una entrada que representa la carpeta. El comando `frozen check` rechaza archivos extra o vacíos dentro del prefijo.
+Deberías ver los cuatro CSV oficiales y el Excel, además del CSV de sedes cuando corresponda, todos con contenido. La consola de S3 puede mostrar una entrada que representa la carpeta. El comando `frozen check` rechaza archivos extra o vacíos dentro del prefijo.
 
 ### 6.3 Validar la carga y preparar la imagen
 
@@ -300,7 +305,7 @@ sudo systemctl enable --now docker
 sudo usermod -aG docker "$(id -un)"
 ```
 
-Tras reconectar, comprueba Docker y prepara el orquestador. El último comando confirma que SageMaker recibirá los cinco archivos esperados.
+Tras reconectar, comprueba Docker y prepara el orquestador. El último comando lista los archivos que recibirá SageMaker. Para una corrida por sede, confirma que la lista incluya `asignacion_sedes.csv`.
 
 ```bash
 docker info --format '{{.ServerVersion}}'
@@ -351,6 +356,8 @@ aws s3 ls "$DT_RESULTS" --region "$AWS_REGION"
 ```
 
 El resultado esperado incluye `submission.csv` con 20 lotes, `portfolio.json` con el total, `drift.json` con la comparación estadística y `manifest.json` con la trazabilidad. El modelo queda en `model/model.joblib` dentro del mismo prefijo de corrida. [Detalle del modelo](infra/ml/README.md)
+
+Si incluiste la asignación, `frozen status` verifica también `report/demanda_por_sede.csv`. El reporte contiene `ID_SEDE`, `CLIENTES_ASIGNADOS` y `TOTAL_ESTIMADO`. La asignación se usa para agrupar las predicciones y la suma por sede coincide con la suma por lote.
 
 ### 6.5 Publicar el agregado en el panel operativo
 

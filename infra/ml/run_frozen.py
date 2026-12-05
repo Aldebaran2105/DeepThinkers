@@ -23,6 +23,7 @@ RESULTS = frozenset({
     "model/model.joblib",
 })
 PROCESSING_ROOT = "/opt/ml/processing"
+BRANCH_FILE = "asignacion_sedes.csv"
 
 
 def identifier(value):
@@ -96,22 +97,27 @@ class FrozenJob:
         prefix = self.input_prefix(dataset)
         inventory = self.inventory(prefix)
         missing = FILES - inventory.keys()
-        empty = {name for name in FILES & inventory.keys() if not inventory[name]}
-        if missing or empty or inventory.keys() - FILES:
+        allowed = FILES | {BRANCH_FILE}
+        empty = {name for name in allowed & inventory.keys() if not inventory[name]}
+        if missing or empty or inventory.keys() - allowed:
             problems = []
             if missing:
                 problems.append("faltan " + ", ".join(sorted(missing)))
             if empty:
                 problems.append("están vacíos " + ", ".join(sorted(empty)))
-            if inventory.keys() - FILES:
+            if inventory.keys() - allowed:
                 problems.append("hay archivos fuera del contrato de entrada")
             raise ValueError(f"Inventario inválido en {self.uri(prefix)}: " + ". ".join(problems))
-        return {"input_uri": self.uri(prefix), "files": sorted(FILES)}
+        return {"input_uri": self.uri(prefix), "files": sorted(inventory)}
 
     def create(self, dataset, run, image, instance_type):
         if not re.fullmatch(re.escape(self.repository) + r"@sha256:[0-9a-f]{64}", image):
             raise ValueError("La imagen debe venir del ECR de este stack y usar un digest sha256.")
-        input_uri = self.check(dataset)["input_uri"]
+        checked = self.check(dataset)
+        input_uri = checked["input_uri"]
+        app = {"ImageUri": image}
+        if BRANCH_FILE in checked["files"]:
+            app["ContainerArguments"] = ["--require-branches"]
         prefix = self.run_prefix(run)
         if self.inventory(prefix):
             raise ValueError("Esa ruta de resultados ya existe. Usa otro nombre de corrida.")
@@ -119,7 +125,7 @@ class FrozenJob:
         self.sagemaker.create_processing_job(
             ProcessingJobName=name,
             RoleArn=self.role,
-            AppSpecification={"ImageUri": image},
+            AppSpecification=app,
             NetworkConfig={"EnableNetworkIsolation": True},
             ProcessingInputs=[{"InputName": "data", "S3Input": {
                 "S3Uri": input_uri, "LocalPath": f"{PROCESSING_ROOT}/input/data",
@@ -162,7 +168,11 @@ class FrozenJob:
         result = {"job": name, "status": status, "output_uri": self.uri(prefix)}
         if status == "Completed":
             outputs = self.inventory(prefix)
-            if not all(outputs.get(name) for name in RESULTS):
+            expected = RESULTS
+            if "--require-branches" in job["AppSpecification"].get("ContainerArguments", []):
+                expected = expected | {"report/demanda_por_sede.csv"}
+                result["branch_report_uri"] = self.uri(f"{prefix}report/demanda_por_sede.csv")
+            if not all(outputs.get(name) for name in expected):
                 raise ValueError("SageMaker terminó, pero faltan uno o más archivos de salida esperados.")
             result["portfolio_uri"] = self.uri(f"{prefix}report/portfolio.json")
         return result, status not in {"Failed", "Stopped"} and (not wait or status == "Completed")
