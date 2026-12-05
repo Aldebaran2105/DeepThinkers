@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TADQ · Data League 2026 · Reto 3</title>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --ink:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+    header { padding:24px 20px 8px; max-width:960px; margin:0 auto; }
+    h1 { font-size:1.5rem; margin:0 0 4px; }
+    .sub { color:var(--muted); font-size:.9rem; }
+    main { max-width:960px; margin:0 auto; padding:16px 20px 60px; display:grid; gap:16px; }
+    .card { background:var(--card); border:1px solid #334155; border-radius:12px; padding:16px; }
+    .row { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+    button { background:var(--accent); color:#052e16; border:0; border-radius:8px; padding:10px 16px; font-weight:700; cursor:pointer; }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    input[type=file], select { background:#0b1220; color:var(--ink); border:1px solid #334155; border-radius:8px; padding:8px; }
+    .pill { font-size:.8rem; padding:3px 10px; border-radius:999px; background:#0b1220; border:1px solid #334155; }
+    .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); }
+    ul { margin:8px 0 0; padding-left:18px; color:var(--muted); }
+    progress { width:100%; height:14px; border-radius:8px; overflow:hidden; }
+    table { width:100%; border-collapse:collapse; font-variant-numeric: tabular-nums; }
+    th, td { text-align:right; padding:6px 8px; border-bottom:1px solid #334155; }
+    th:first-child, td:first-child { text-align:left; }
+    .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+    .metric { background:#0b1220; border:1px solid #334155; border-radius:10px; padding:12px; }
+    .metric b { display:block; font-size:1.3rem; margin-top:4px; }
+    a { color:var(--accent); }
+    code { color:#fca5a5; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>TADQ · Predicción de volumen por lote</h1>
+    <div class="sub">Data League 2026 · Reto 3 · MAE de conteos · modelo v7_full</div>
+  </header>
+  <main>
+    <section class="card">
+      <div class="row">
+        <strong>1 · Datos</strong>
+        <span id="filesState" class="pill warn">cargando…</span>
+      </div>
+      <ul id="filesList"></ul>
+      <div class="row" style="margin-top:12px">
+        <input id="fileInput" type="file" multiple />
+        <button id="uploadBtn">Subir CSV</button>
+      </div>
+      <div class="sub" style="margin-top:8px">
+        Requeridos: <code>entrenamiento.csv</code>, <code>prueba.csv</code>,
+        <code>mapa_lotes_reto3.csv</code>, <code>plantilla_envio_reto3.csv</code>,
+        <code>diccionario.xlsx</code>.
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <strong>2 · Corrida</strong>
+        <select id="method">
+          <option value="v7_full">v7_full (recomendado)</option>
+          <option value="v7_simple">v7_simple</option>
+          <option value="guard_only">guard_only</option>
+        </select>
+        <button id="runBtn">Lanzar corrida</button>
+        <span id="runState" class="pill">sin corrida</span>
+      </div>
+      <div style="margin-top:12px"><progress id="bar" value="0" max="100"></progress></div>
+      <div class="sub" id="stage" style="margin-top:6px">—</div>
+    </section>
+
+    <section class="card" id="resultCard" style="display:none">
+      <div class="row" style="justify-content:space-between">
+        <strong>3 · Resultado</strong>
+        <a id="download" href="#">Descargar submission.csv</a>
+      </div>
+      <div class="grid2" style="margin:12px 0">
+        <div class="metric">Clientes estimados<b id="mTotal">—</b></div>
+        <div class="metric">Tasa estimada<b id="mRate">—</b></div>
+        <div class="metric">MAE14 desarrollo (último mes)<b id="mMae">—</b></div>
+      </div>
+      <table>
+        <thead><tr><th>Lote</th><th>Conteo estimado</th></tr></thead>
+        <tbody id="counts"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let poll = null;
+
+    async function refreshFiles() {
+      const res = await fetch('/uploads/status');
+      const data = await res.json();
+      const missing = data.missing || [];
+      const state = $('filesState');
+      const list = $('filesList');
+      list.innerHTML = '';
+      if (missing.length === 0) {
+        state.textContent = 'completos';
+        state.className = 'pill ok';
+      } else {
+        state.textContent = `faltan ${missing.length}`;
+        state.className = 'pill warn';
+        missing.forEach((m) => {
+          const li = document.createElement('li');
+          li.textContent = m;
+          list.appendChild(li);
+        });
+      }
+    }
+
+    $('uploadBtn').onclick = async () => {
+      const files = $('fileInput').files;
+      if (!files.length) return alert('Selecciona los CSV/XLSX');
+      const form = new FormData();
+      for (const f of files) form.append('files', f);
+      $('uploadBtn').disabled = true;
+      try {
+        const res = await fetch('/uploads', { method: 'POST', body: form });
+        const data = await res.json();
+        if (!res.ok) alert(JSON.stringify(data));
+        await refreshFiles();
+      } finally { $('uploadBtn').disabled = false; }
+    };
+
+    $('runBtn').onclick = async () => {
+      $('resultCard').style.display = 'none';
+      $('runBtn').disabled = true;
+      const res = await fetch('/runs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ method: $('method').value }),
+      });
+      const data = await res.json();
+      if (!res.ok) { $('runBtn').disabled = false; return alert(JSON.stringify(data)); }
+      track(data.run_id);
+    };
+
+    function track(runId) {
+      if (poll) clearInterval(poll);
+      const tick = async () => {
+        const res = await fetch(`/runs/${runId}`);
+        const run = await res.json();
+        $('runState').textContent = `${run.status} · ${run.stage}`;
+        $('bar').value = run.progress || 0;
+        $('stage').textContent = `etapa: ${run.stage} (${run.progress || 0}%)`;
+        if (run.status === 'succeeded') {
+          clearInterval(poll); poll = null;
+          $('runBtn').disabled = false;
+          showResult(runId);
+        } else if (run.status === 'failed') {
+          clearInterval(poll); poll = null;
+          $('runBtn').disabled = false;
+          $('stage').textContent = 'FALLÓ: ' + (run.error || 'error');
+        }
+      };
+      tick();
+      poll = setInterval(tick, 2000);
+    }
+
+    async function showResult(runId) {
+      const res = await fetch(`/runs/${runId}/result`);
+      const r = await res.json();
+      $('resultCard').style.display = 'block';
+      $('mTotal').textContent = r.total;
+      $('mRate').textContent = (100 * r.rate).toFixed(3) + '%';
+      $('mMae').textContent = r.development && r.development.mae14 != null
+        ? r.development.mae14.toFixed(3) + ' (' + r.development.month + ')' : '—';
+      const tbody = $('counts');
+      tbody.innerHTML = '';
+      for (const [lot, count] of Object.entries(r.counts)) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${lot}</td><td>${count}</td>`;
+        tbody.appendChild(tr);
+      }
+      $('download').href = `/runs/${runId}/submission`;
+    }
+
+    refreshFiles();
+  </script>
+</body>
+</html>

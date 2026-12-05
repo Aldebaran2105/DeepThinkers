@@ -1,5 +1,8 @@
 # Bitácora DeepThinkers
 
+## Backend en un solo EC2 · 2026-12-05
+10:40 Lima. Solicitud del usuario de levantar todo el backend TADQ en un único EC2 mediante un solo `docker-compose.yml` (sin SageMaker distribuido ni Vercel). Se añaden `Dockerfile`, `requirements-serve.txt`, `app/` (FastAPI + pipeline `v7_full` + SQLite + UI mínima) y `docker-compose.yml`; datos y salidas en volúmenes locales (`datos/`, `deploy_data/`) con rutas únicas por `run_id`. No se reentrena ningún artefacto existente ni se altera ningún CSV de entrega; sin push, publicación ni envío a Kaggle.
+
 ## Push proyecto · 2026-12-05
 10:16 Lima. Solicitud explícita del usuario de publicar el proyecto en `main`. Se versionan solo archivos de código/configuración/documentación/pruebas; `.gitignore` mantiene fuera `datos/`, `artifacts/`, `submissions/`, `experiments/` y credenciales.
 

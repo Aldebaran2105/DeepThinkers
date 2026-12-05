@@ -15,6 +15,8 @@ mapa_lotes_reto3.csv
 /artifacts/
 /submissions/
 /experiments/
+# Salidas del backend de un solo EC2 (corridas, modelos, submissions).
+/deploy_data/
 __pycache__/
 .pytest_cache/
 *.egg-info/

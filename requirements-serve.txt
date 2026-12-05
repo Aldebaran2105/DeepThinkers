@@ -1,0 +1,12 @@
+# Dependencias del backend TADQ para el stack de un solo EC2.
+# Las librerias de ML fijan las mismas versiones que pyproject.toml.
+numpy==2.2.6
+pandas==2.3.3
+scipy==1.15.3
+scikit-learn==1.7.2
+openpyxl==3.1.5
+joblib==1.6.0
+# Capa web (API + UI de demo).
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20

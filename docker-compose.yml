@@ -1,0 +1,43 @@
+# TADQ · backend completo en un solo EC2 (un unico `docker compose up`).
+#
+# Uso en el EC2:
+#   1) clonar el repo y colocar los CSV en ./datos/
+#      (entrenamiento.csv, prueba.csv, mapa_lotes_reto3.csv,
+#       plantilla_envio_reto3.csv, diccionario.xlsx)
+#   2) docker compose up -d --build
+#   3) abrir http://<IP-EC2>:8000  -> subir CSV, lanzar corrida, ver resultado
+#
+# Las salidas quedan en ./deploy_data (runs/, artifacts/, outputs/) con una
+# ruta unica por run_id; nunca se sobrescribe una corrida anterior.
+services:
+  tadq:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: tadq-backend:${TADQ_TAG:-latest}
+    container_name: tadq-backend
+    restart: unless-stopped
+    ports:
+      - "${TADQ_PORT:-8000}:8000"
+    environment:
+      TADQ_RUNS_ROOT: /app/deploy_data
+      TADQ_DATA_DIR: /app/datos
+      TADQ_CONFIGS_DIR: /app/configs
+      TADQ_DEV_EVAL: "${TADQ_DEV_EVAL:-1}"
+      TADQ_MAX_CONCURRENT: "${TADQ_MAX_CONCURRENT:-1}"
+      TADQ_ORIGIN: "${TADQ_ORIGIN:-*}"
+      # Semilla y hilos fijos para reproducibilidad (v7 usa scipy/sklearn).
+      PYTHONHASHSEED: "0"
+      OPENBLAS_NUM_THREADS: "${TADQ_THREADS:-2}"
+      OMP_NUM_THREADS: "${TADQ_THREADS:-2}"
+      MKL_NUM_THREADS: "${TADQ_THREADS:-2}"
+    volumes:
+      - ./datos:/app/datos
+      - ./deploy_data:/app/deploy_data
+      - ./configs:/app/configs:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
