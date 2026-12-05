@@ -1,0 +1,12 @@
+{
+  "capture": [0.05, 0.10, 0.20],
+  "cost_pairs": [[1, 1], [4, 1], [9, 1]],
+  "offsets_pp": [-3, 0, 3],
+  "weights": [0.25, 0.50, 0.25],
+  "synthetic_segment_opportunity": [[600, 350, 200], [800, 400, 300], [1000, 580, 350]],
+  "segment_capture": [0.10, 0.15, 0.08],
+  "segment_value": [4, 3, 5],
+  "segment_cost": [1, 1, 1],
+  "segment_limits": [90, 65, 30],
+  "budget": 120
+}

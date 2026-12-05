@@ -1,0 +1,14 @@
+# Auditoría financiera e incremental
+
+| Variables | Tipo, disponibilidad y papel plausible | Límite o evidencia |
+|---|---|---|
+| `NRO_MESES_ACTIVO_ENT_ULT60M`, `NRO_DESEMBOLSOS_ENT_ULT60M` | Conteos acumulados en ventana de 60 meses, reportados al corte. Primer campo como W de persistencia de crédito. | No miden el último mes; W no varía lo suficiente entre fuentes para el puente de esta ronda. |
+| `RATIOSALDO_RCC_3M`, `NROENT_DIR_CONSUMO_RCC_3M` | Ratio de saldo y número de entidades con deuda directa de consumo en 3 meses; valores al corte. El ratio fue instrumento Z exploratorio. | Ni un flujo mensual ni un concepto mediador. Pueden tener información directa sobre Y y solapamiento con ENT. Aportan rango numérico, no mejora. |
+| `SALCAP_TOT_RCC`, `SALDO_VIGENTE`, `NRO_CREDITOS_ACTUAL_ENT` | Stocks vigentes al corte; el indicador de capital positivo fue X. | Diferentes coberturas y semántica; no restar ENT del RCC. X casi no subdividió el soporte. |
+| `MTOUSO_TARJETA_RCC`, `NROENT_USO_TARJ_RCC`, `NROENT_TOT_RCC` | Uso monetario y conteos de entidades; estados observados al corte. | Proxy de actividad, no desembolso ni tiempo en riesgo. Uso de tarjeta sí se contrastó para intensidad diaria, sin ganancia. |
+| `MESES_PENDIENTES_MAX`, `NRO_CUO_PAG_MIN`, `AVANCE_CUO_TOT` | Madurez/pagos/ratio de amortización de cuentas activas, al corte. | Extremos de préstamos posiblemente distintos; la amortización no fija el tiempo bajo observación del cliente. |
+| `MONTO_DESEMBOLSADO_ENT`, `TICKET_PROMEDIO_DESEM_ENT_ULTTOTAL`, desviaciones de saldo ENT | Acumulado, promedio histórico y volatilidad móvil, al corte. | Monto total sin ventana mensual certificada; volatilidad no provee saldo inicial/final ni entradas netas. |
+
+La fecha de disponibilidad real de cada fuente administrativa no está documentada a nivel de actualización individual; se respeta el snapshot provisto. TARGET refiere al menos un desembolso de consumo del mes siguiente en cualquier entidad. No hay flujo mensual documentado, exposición individual ni población enlazable autorizada. Diferencias de stocks/acumulados entre cortes mezclan composición, nuevos flujos, salidas, pagos y movimientos de ventana. Se descarta inferir una identidad agregada con estos insumos; no se reconstruyen trayectorias.
+
+**Información incremental:** el puente usa variación entre dominios del proxy, no `P(X|Y)` de RFF, pero necesita su estructura latente y exclusiones. El offset incorpora solo duración conocida, no información nueva sobre shocks; su beneficio viene de julio contra cloglog. La contabilidad agregada necesitaría población y salidas verificables; no se produjo ningún pronóstico a partir de ella. No se estimaron correlaciones de direcciones RFF y puente porque el brazo transportable se abstuvo siempre y el ampliado no pasó el cribado; distintividad matemática no implica señal independiente.

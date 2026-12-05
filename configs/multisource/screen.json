@@ -1,0 +1,10 @@
+{
+  "ridge_ratios": [0.1, 1.0],
+  "profile_tolerance": 0.05,
+  "blend_cap": 0.003,
+  "shrink": 0.25,
+  "source_scale": 0.5,
+  "min_cell": 200,
+  "scenario_shifts": [-0.10, -0.03, 0.0, 0.03, 0.10],
+  "reference_fraction": 0.3
+}

@@ -1,0 +1,13 @@
+{
+  "partitions": {
+    "rcc_z": ["NROENT_USO_TARJ_RCC", "SALCAP_TOT_RCC"],
+    "ent_z": ["NRO_CREDITOS_ACTUAL_ENT", "AVANCE_CUO_TOT"]
+  },
+  "spline_cols": ["SALCAP_TOT_RCC", "AVANCE_CUO_TOT", "MESES_PENDIENTES_MAX", "MTOUSO_TARJETA_RCC", "SALDO_VIGENTE", "NRO_DESEMBOLSOS_ENT_ULT60M"],
+  "c_source": 0.05,
+  "log_ratio_clip": 4,
+  "slope_penalty": 0.001,
+  "macro_penalty": [0, 0.25, 1.0],
+  "shrinkage": [0.10, 0.25, 0.50],
+  "coarse_tolerance": 0.05
+}

@@ -1,0 +1,12 @@
+{
+  "seed": 2026,
+  "partitions": {
+    "ent_given_rcc": {"z": ["NROENT_USO_TARJ_RCC", "SALCAP_TOT_RCC"], "a": ["AVANCE_CUO_TOT", "NRO_DESEMBOLSOS_ENT_ULT60M", "NRO_CREDITOS_ACTUAL_ENT"]},
+    "rcc_given_ent": {"z": ["NRO_CREDITOS_ACTUAL_ENT", "AVANCE_CUO_TOT"], "a": ["MTOUSO_TARJETA_RCC", "NROENT_TOT_RCC", "SALDO_CONSUMO_PROM_RCC_ULT3M"]}
+  },
+  "conditional_tv": [0.01, 0.02, 0.05],
+  "max_width": 0.04,
+  "max_supported_tv": 0.05,
+  "trend_damping": 0.25,
+  "bayes_scales": [0.05, 0.15, 0.35]
+}

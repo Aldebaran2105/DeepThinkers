@@ -1,0 +1,5 @@
+# Supuestos de escenarios
+
+Captación hipotética 5/10/20 %, fija por simulación; no se estima con TARGET. Costos por plaza en unidades abstractas: insuficiencia/ocio 1:1, 4:1 y 9:1. Tres desplazamientos de la tasa −3/0/+3 pp; los pesos 25/50/25 % son una distribución de decisión **asumida**, no frecuencias estimadas. Recorte a [0,1]; demanda operativa esperada `q·N·r`, continua, sin simulación adicional de conversión. La tabla evalúa el corte real y dos perturbaciones alrededor de su etiqueta agregada, solo ex post. Los resultados no son un piloto ni una estimación de retorno. La comparación promediada de estrés da igual peso a los tres resultados evaluados, distinto de los pesos de decisión.
+
+La asignación utiliza tres segmentos ficticios, no grupos identificados en datos. Oportunidades baja/central/alta, captación 10/15/8 %, valor 4/3/5, costo unitario 1 y presupuesto 120 son entradas de diseño en [scenarios.json](../../configs/grand_final/scenarios.json). Los tres estados son conjuntos, no tres escenarios independientes por segmento.

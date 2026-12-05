@@ -1,0 +1,11 @@
+{
+  "protocols": ["rolling", "embargo", "lomo"],
+  "micro_threshold": 0.5,
+  "scenario_deltas_pp": [0, 0.1, 0.25, 0.5, 0.75, 1, 2, 3, 5, 10],
+  "huber_radius_logit": 0.12,
+  "partial_pool_months": 2,
+  "aggregate_gamma": 1,
+  "aggregate_batch": 128,
+  "aggregate_draws": 3,
+  "synthetic_draws": 300
+}

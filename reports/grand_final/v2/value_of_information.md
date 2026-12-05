@@ -1,0 +1,11 @@
+# Valor de información y capacidad flexible
+
+**Decidir ahora:** elegir `C` antes de ver el escenario minimizando costo esperado sujeto a presupuesto. **Información perfecta:** elegir `C_s` conociendo demanda; `EVPI = min_C E[L(C,D)] − E[min_C L(C,D)]`. No es una decisión realizable. Es el máximo beneficio de información bajo la distribución asumida, el mismo conjunto de decisiones y sin costos adicionales, no un precio validado. El regret ex post de cada política usa el oráculo entero limitado por el mismo presupuesto y se registra por periodo y shock.
+
+**Capacidad flexible:** elegir base y opción de reserva, con `C+R≤B`. Puede no reservar, o reservar hasta 25 % de B limitado por espacio restante. Se paga 0,2 por unidad reservada y 1 por activación; se activa hasta R si la señal lo justifica. El optimizador de diseño supone señal perfecta en sus tres escenarios; la evaluación operacional simulada revela solo la banda negativa/central/positiva del desplazamiento, no TARGET, usando el escenario de pronóstico correspondiente. Es una señal estilizada que se presume disponible a tiempo: no es un predictor aprendido. Frente a perturbaciones ±10 pp, la señal sigue mostrando la banda extrema de ±3 pp.
+
+El valor depende de si hay capacidad presupuestada disponible, cuánto cuesta reservar/activar, y cuánto disminuye el error después de recibir la señal. Si insuficiencia cuesta igual o menos que activar no conviene activar bajo esta pérdida. Si el presupuesto ya obliga a saturar en todos los escenarios, EVPI puede ser cero. La opción flexible se juzga con costo de reserva y activación incluido, no solo penalidad por servicio.
+
+Con EBM, q=10 %, costos 4:1 y presupuesto 1,3, el EVPI de junio/julio/agosto rolling es **205,88 / 205,25 / 205,25** unidades. La ventaja esperada de la reserva en diseño es **29 / 34,5 / 45,5**. Sin embargo, fuera del diseño, con proxy y shocks emparejados, flexible cuesta **1 309,89** frente a **1 147,73** del fijo newsvendor en el panel ilustrativo. El resultado revierte: no recomendar reserva automáticamente.
+
+[EVPI y diseño flexible por periodo](../../../experiments/grand_final/v2/voi.csv) · [Evaluación por shock y restricciones](../../../experiments/grand_final/v2/fair_policy_comparison.csv).

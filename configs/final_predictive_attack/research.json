@@ -1,0 +1,1 @@
+{"seed_start":81927,"partitions":128,"composition_weights":[1.25,1.5,2,3],"moment_regularization":0.1,"drift_multiplier":1.0,"intensity_quantile":0.7}

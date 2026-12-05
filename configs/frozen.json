@@ -1,0 +1,14 @@
+{
+  "seed": 2026,
+  "partition_seeds": [17, 31, 43, 59, 73, 101, 137, 163, 197, 223],
+  "beta": 0.25,
+  "recency_decay": 0.5,
+  "threads": 4,
+  "logistic": {"C": 1.0, "max_iter": 500},
+  "catboost": {"iterations": 250, "depth": 5, "learning_rate": 0.06, "l2_leaf_reg": 8},
+  "lightgbm": {"n_estimators": 250, "num_leaves": 15, "max_depth": 5, "learning_rate": 0.05, "min_child_samples": 150, "reg_lambda": 5},
+  "lambdas": [0, 0.5, 1],
+  "development_end": "2025-07-31",
+  "confirmation": "2025-08-31",
+  "competition": {"lots": 20, "min_size": 3412, "max_size": 3413}
+}

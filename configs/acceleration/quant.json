@@ -1,0 +1,22 @@
+{
+  "folds": [["rolling", "2025-06"], ["rolling", "2025-07"], ["rolling", "2025-08"], ["embargo", "2025-07"], ["embargo", "2025-08"]],
+  "seed": 2026,
+  "threads": 2,
+  "crossfit": 3,
+  "min_valid": 2,
+  "logistic_C": 1.0,
+  "logistic_max_iter": 500,
+  "separation_floor": 0.000001,
+  "threshold_gap": 0.01,
+  "sweep_gap": 0.25,
+  "kde_bandwidth": 0.03,
+  "kde_intervals_per_unit": 4096,
+  "joint_columns": ["INGRESO", "SALCAP_TOT_RCC", "MTOUSO_TARJETA_RCC", "SALDO_VIGENTE"],
+  "rff_components": 512,
+  "rff_bandwidths": [0.5, 1.0, 2.0],
+  "rff_batch": 4096,
+  "gmm_components": 3,
+  "gmm_max_iter": 200,
+  "gmm_reg_covar": 0.0001,
+  "budget_wall_seconds": 600
+}

@@ -1,0 +1,10 @@
+{
+  "latent_fields": ["INGRESO", "SALCAP_TOT_RCC", "MTOUSO_TARJETA_RCC", "MESES_PENDIENTES_MAX", "NRO_DESEMBOLSOS_ENT_ULT60M"],
+  "latent_states": 6,
+  "max_fit_rows": 12000,
+  "profile_grid_step": 0.005,
+  "contamination": [0.0, 0.05, 0.15],
+  "family_min_norm": 0.05,
+  "macro_offsets": [-0.03, 0.0, 0.03],
+  "macro_weights": [0.25, 0.50, 0.25]
+}

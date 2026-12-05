@@ -1,0 +1,11 @@
+{
+  "min_class": 250,
+  "min_separation": 0.10,
+  "score_bandwidth": 1.25,
+  "cdf_min_gap": 0.12,
+  "private_partitions": 128,
+  "private_seed": 76321,
+  "revolution_weight": 0.25,
+  "hierarchical_ridge": 200,
+  "stress": ["low_demand","shock_intercept","top_shock","covariate_mix","mask6_exact","mcar10"]
+}

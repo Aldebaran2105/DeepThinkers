@@ -1,0 +1,9 @@
+{
+  "cap": 0.003,
+  "weight": 0.25,
+  "influence_scale": 0.03,
+  "diagnostic_partitions": 128,
+  "diagnostic_seed": 94021,
+  "macro_offsets": [-0.01,-0.005,-0.003,-0.002,-0.001,0,0.001,0.002,0.003,0.005,0.01],
+  "shocks": [-0.10,-0.03,0,0.03,0.10]
+}

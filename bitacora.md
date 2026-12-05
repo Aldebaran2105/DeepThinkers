@@ -1,0 +1,262 @@
+# Bitácora DeepThinkers
+
+## Push proyecto · 2026-12-05
+10:16 Lima. Solicitud explícita del usuario de publicar el proyecto en `main`. Se versionan solo archivos de código/configuración/documentación/pruebas; `.gitignore` mantiene fuera `datos/`, `artifacts/`, `submissions/`, `experiments/` y credenciales.
+
+## Last Push · 2026-12-04
+18:53 Lima. Auditoría rápida sin reentrenar: buscar predicciones y modelos persistidos; usar solo cachés históricas verificadas, macro original y pesos ya aprendidos. Conservar los diez CSV. Sin leaderboard ni sustituciones encubiertas.
+- 18:54 Lima. No se localizó CatBoost individual ni FE/E individual de septiembre. Se ejecutaron comparaciones sin ajuste en los cinco cortes/128 semillas; E con redondeo independiente mejora normal/embargo pero pierde rolling. Las fusiones disponibles pierden frente a E. Diez CSV revalidados; sin candidato nuevo ni envío. Informe `reports/last_push.md`.
+- Exportación autorizada de E con redondeo independiente: detenida según instrucción. Las réplicas oficiales solo persistieron CSV enteros y manifiestos, y la caché E solo contiene cortes históricos. No se localizaron sumas fraccionarias originales de septiembre. Sin reconstrucción, reentrenamiento, consulta ni CSV nuevo.
+
+## Final 19 Minutes · 2026-12-04
+18:41 Lima. Tres procesos locales nuevos: EBM con las cuatro familias de E; FE de tres semillas fijas; CatBoost con interceptos fuente regularizados. Reutilizar macro y controles congelados, sin ablaciones ni plataforma. Proteger siete CSV; no exportar sin validación histórica y dos réplicas.
+- A y C completaron los cinco cortes con las 128 particiones congeladas y pierden frente a E en cada corte. No exportar. Siete entregas revalidadas; 118 pruebas aprobadas.
+- 18:45 Lima. B completa y pierde los cinco cortes frente a E pese a superar al 50/50 previo. No hay candidato nuevo ni nueva inferencia de septiembre. `artifacts/FINAL19_UPLOAD/` vacía. Informe `reports/final19.md`.
+- 18:46 Lima. Autorización expresa para exportar los tres brazos puros como experimentales, sin cambiar su evaluación histórica ni el principal. Macro original y recetas intactas; dos réplicas por brazo; prioridad y apertura inmediata para Bagging. Sin consultas o envíos a Kaggle.
+- 18:49 Lima. Exportaciones experimentales terminadas: Bagging, EBM y CatBoost, cada uno con dos réplicas idénticas, 20 lotes válidos y 13 524 clientes estimados. Las tres huellas son distintas entre sí y de las siete previas, que siguen intactas. Se abrió primero Bagging y luego se reabrió la misma carpeta temporal con los tres CSV. Huellas y ruta en `reports/final19.md`. Sin envíos.
+
+## Final Feature Fusion · 2026-12-04
+18:35 Lima. Tres líneas locales: recuperar E alineado una vez y fusionar sin ajustar pesos; RFF con vistas financieras fuente y cap intacto; ablaciones de E por familia. No ajustar sobre destino ni consultar plataforma. Proteger siete CSV anteriores.
+- A: las dos fusiones mejoran marginalmente al 50/50, pero empeoran los tres promedios frente a E puro; no exportar. B: agregar la vista RFF nueva pierde 1,87109 MAE14 en embargo pese a ganar marginalmente rolling y normal; no reemplazar la macro. Bases p. 4: 10 envíos diarios por equipo, máximo tres selecciones; cupo consumido no verificable localmente.
+- C: quitar cualquiera de las cuatro familias de E empeora los tres promedios de MAE14 entero. Se mantiene E completo como experimental y EBM + RFF acotada como principal; sin nueva inferencia ni CSV. Siete entregas preservadas, 118 pruebas aprobadas. Informe `reports/final_feature_fusion.md`.
+
+## Feature Heuristics · 2026-12-04
+18:19 Lima. Reutilizar controles OOT y macro congelada; comparar representaciones financieras con FE sin búsqueda de hiperparámetros y ejecutar factorial de pesos/redondeo por separado. Las referencias de transformación se ajustarán solo con fuentes históricas elegibles; no se habilita ajuste con cohortes destino sin autorización. Sin Kaggle ni modificación de las seis entregas.
+- A–E evaluados: E puro gana 4/5 cortes y los tres bloques frente al 50/50 y FE puro. Ventaja retrospectiva pequeña, sin mes confirmatorio. Preparar una sola exportación experimental condicionada a réplica histórica y a identidad entre dos réplicas oficiales. Factorial sin sinergia; no exportar. 118 pruebas aprobadas.
+- 18:25 Lima. Réplica histórica exacta y dos exportaciones idénticas de `DeepThinkers_LightGBM_FE_Feature_RFF.csv`: 20 lotes, 13 524 clientes, SHA-256 `fadfd396a9306d52719357957cfe54124f277d9cac7caca9cefb98198373c4c7`. Carpeta temporal de carga abierta con solo el experimental. Seis CSV anteriores intactos; sin envío ni cambio del principal. Informe `reports/feature_heuristics.md`.
+
+## Heuristic V2 · 2026-12-04
+18:13 Lima. Procesos locales sobre caché OOT y réplica RFF sin reentrenar EBM. A: simplex regularizado con pérdida entera, residual centrado y grupos; C: redondeo independiente y mediana empírica OOT centrada (no repetir Poisson-binomial exacta); B: QuantCal sobre el mapa RFF histórico. Separar calibración y evaluación; 128 particiones congeladas y sin septiembre para selección. Seis entregas intactas; 19:00 es el cierre provisional comunicado.
+- A/B/C completaron cinco cortes. A centrado mejora −0,00298 MAE14 rolling solo por agosto; la variación por partición incluye cero en ese corte. B calibra RFF real y no gana ningún bloque. C intercambia ganancias y pérdidas según corte. Sin integración nueva ni CSV; 115 pruebas y seis entregas de 20 lotes verificadas. Informe `reports/heuristic_v2.md`.
+
+## Heuristic Post-Processing · 2026-12-04
+18:06 Lima. Prórroga de una hora reportada por el equipo; 19:00 provisional hasta corroborar. Priorizar caché OOT local, alineación por índice histórico sin usarlo como predictor. Solo reproducir recetas faltantes; separar controles sintéticos, evidencia temporal y decisión de exportación. Sin leaderboard ni envíos; proteger los seis CSV previos.
+- 18:10 Lima. Caché completa: cinco cortes y tres modelos reproducen el panel archivado. Multiaccuracy solo se activó en agosto rolling; EBM ganó 0,00056 MAE14 rolling y los otros dos perdieron. Embargo sin cambios por abstención; no promover.
+- B: QuantCal L1/L2 sobre bolsas PCC/PACC (no RFF exacto), dos réplicas idénticas. Ambas versiones acotadas pierden los cinco cortes; la mejora ante label shift sintético no se traslada. No exportar ni integrar con A.
+- D: TTA de antigüedad no mejora rolling ni normal; ganancias marginales en embargo se revierten a macro oracular en las pruebas de sensibilidad. Amortización negativa ya recortada en EBM. No promover.
+- 18:12: FS-UP-ACC con macro fija pierde los tres cortes activos, ΔMAE14 +0,1641/+0,1967/+0,2026 rolling/embargo/normal; aplazar integración y no exportar. Caché OOT local conservada.
+
+## Ensamble adaptativo sin reentrenar · 2026-12-04
+17:58 Lima. Bloqueado: los paneles de LightGBM y del 50/50 guardan solo métricas y totales por partición, no predicciones OOT alineadas por fila o conteos sin redondear por lote. Tampoco se localizó una predicción de septiembre de LightGBM convencional. No se puede optimizar MAE entero de la mezcla ni verificar superioridad con esos insumos. No se ajustaron pesos, reentrenaron modelos ni exportaron archivos.
+
+## Entrega experimental LightGBM FE puro · 2026-12-04
+17:51 Lima. Exportación explícitamente solicitada: LightGBM perfilado con configuración histórica y macro EBM+RFF congelada ya calculada en las réplicas FE50. Dos ajustes independientes solo de LightGBM; no ajustar EBM ni consultar leaderboard. Conservar los cinco CSV anteriores.
+- 17:53 Lima. Dos réplicas idénticas, 20 lotes válidos y 13 524 clientes estimados. SHA-256 `2d9217fd8fc6d8a960c2a9ba0b259260a9101779356a3b5701fc2400f171f989`. Carpeta temporal abierta con solo el nuevo CSV. Entregas anteriores intactas; sin envío.
+
+## Entrega experimental 50/50 · 2026-12-04
+17:43 Lima. Autorización expresa del equipo para exportar la receta histórica sin cambios: EBM y LightGBM perfilado a macro EBM+RFF, promedio 50/50. Congelar antes de abrir septiembre, dos ajustes independientes, validar y copiar solo el CSV. Sin envíos automáticos.
+- 17:47 Lima. Dos reproducciones idénticas: 13 524 clientes, 20 lotes, SHA-256 `66f0f78291d6a3b10ebb018b7fdef38ba66aab4035b4ec8836c8e3622c690b85`. Carpeta temporal abierta con solo el CSV. Cuatro anteriores intactos; sin envío.
+
+## Last Optimization · 2026-12-04
+17:35 Lima. Un único promedio 50/50 de probabilidades EBM y LightGBM perfilado con macro principal. Reusar OOT archivado cuando sea posible; las métricas agregadas no reconstruyen un promedio por fila. Si es necesario, repetir solo los dos ajustes congelados por ventana, cotejar ambos con el archivo y no seleccionar pesos. Corte de pruebas 17:42; entrega desde 17:45.
+- 17:38 Lima: reproducción mínima de ambos componentes en tres ventanas; coincidieron con el archivo entero en los cinco cortes y 128 particiones. El 50/50 mantuvo total y obtuvo 122,5151/179,8890/16,6967 MAE14 rolling/embargo/normal frente a 122,5525/179,8856/16,7497. Mejora en 4/5 cortes, no material y sin ganancia promedio embargo; correlación de residuos 0,9948–0,9970, varianza residual menor que la de ambos componentes en 3/5. No promover ni acceder a septiembre. Manifiesto y cuatro CSV de 20 lotes verificados. Resultados `experiments/last_optimization/run/`.
+
+## Nonlinear Fixed Effects · 2026-12-04
+17:29 Lima: LightGBM instalado (4.6.0); no se encontró objetivo perfilado equivalente. Fijar 220 rondas, hiperparámetros comunes, logística ordinaria/efectos mensuales perfilados/ranking logístico intrames, EBM archivado y cinco cortes con macro fija. Sin ajustes al ver los resultados; fin de experimentos 17:35.
+- 17:32 Lima: cinco cortes × 128 particiones emparejadas, conteos enteros a macro fija. MAE14 rolling/embargo/normal: EBM 122,5525/179,8856/16,7497; LightGBM binario 122,5294/179,8945/16,7241; perfilado 122,4998/179,8993/16,6780; ranking 122,5268/179,9174/16,6970. La mayor ganancia del perfilado fue en agosto rolling (−0,1518), sin sostenerse en embargo. Interceptos reproducen las tasas fuente; pasan diferencias finitas e invariancia intrames. No promover: sin CSV nuevo, septiembre ni envíos; 115 pruebas y cuatro CSV congelados intactos. Resultados `experiments/nonlinear_fe/final/`.
+
+## Final Breakthrough · 2026-12-04
+17:16 Lima. Cuatro subagentes en paralelo para asignación agregada, expertos condicionados, auditoría de defectos y método independiente. Reutilizar artefactos, sin modelar ID/lote/fecha/orden; lote solo para sumar y contrastar. Resultados 17:30; preservar entrega manual 17:45 y cuatro congelados.
+- 17:18: B/C/D interrumpidos por cuota; recuperación local. Reutilizar un replay común de tres ventanas EBM; B = pesos por uso de tarjeta con Brier a macro fija y shrinkage, D = beta monótona regularizada con logits OOT y reconciliación. Solo soportes históricos elegibles del mismo protocolo; sin cambios en julio por selección retrospectiva.
+- 17:21: A/B/D completan los cinco cortes y las 128 particiones comunes a macro fija; ΔMAE14 rolling +0,0056/+0,0108/+0,0087, embargo idéntico por respaldo. Auditoría local sin defecto material reproducido. Sin integración, CSV nuevo, septiembre ni envío. 115 pruebas; conservar portafolio.
+
+## Final Ensemble Optimization · 2026-12-04
+16:56 Lima. Cinco líneas en paralelo, reutilizar archivos históricos y evitar réplicas innecesarias. Reservar 17:25–17:45 para validación, reproducción y selección; no usar septiembre antes de congelar una decisión. Cuatro CSV protegidos.
+- D: DRO reduce su objetivo teórico y empeora el MAE14 realizado frente al mismo reparto uniforme del total principal (123,28/180,29 vs 123,18/180,25). Réplica exacta de tablas. No promover.
+- C: mezcla fija de composición EBM/v7 a macro común, ΔMAE14 entero +0,0110 / +0,0022. El diagnóstico oracular sin redondear tampoco muestra mejora material. No promover.
+- B: jerarquía acotada 123,35 rolling / 179,89 embargo frente a 122,55 / 179,89 del principal; tres empates, dos pérdidas. Cap iguala ambos ensambles en 4/5. No promover.
+- E: atenuación por desacuerdo de rangos a macro fija, ΔMAE14 +0,00483 rolling / −0,00390 embargo. Ganancias no materiales, log-loss peor en 5/5. No promover.
+- 17:11: A completa cinco cortes, 128 particiones por corte. Mezcla Poisson-binomial 123,27 / 181,86 / 16,60 MAE14; mejora normal de solo 0,01 frente al mismo promedio ponderado. Cierre de la ronda sin nuevo candidato ni envíos. Mantener el principal y v6; segmentado opcional en lugar de v7.
+
+## Quantification Specialized Learners · 2026-12-04
+16:49 Lima. Cribado paralelo Quantification Trees/Forests, pérdidas estructuradas, ocupación de hojas y auditoría. Último inicio de entrenamiento 17:10, evaluación hasta 17:25 y entrega manual desde 17:35; no tocar congelados ni septiembre antes de congelar una promoción histórica válida.
+- D: se recuperó el panel entero emparejado; ocupación de hojas ya evaluada con LightGBM y calibración disjunta. La comparación relevante para C es el aporte del suavizado/selección, no redescubrir el mecanismo. A y B no tienen duplicado exacto localizado.
+- 16:52: B completa cinco cortes; mejor brazo directo NKLD 154,13 / 202,81 MAE14 frente a 122,55 / 179,89 principal. Q a macro fija gana al control hinge pero no a EBM. Sin promoción.
+- 16:53: A completa cinco cortes. Bosque híbrido 122,71 / 180,02 MAE14 a macro fija, indistinguible en la práctica del RF equivalente y peor que el principal. ACC gana el promedio embargo solo por julio. No promover.
+- 16:53: C completa cinco cortes. RF acotado por hojas 123,06 / 180,01 / 17,45 MAE14; satura e iguala la macro del principal en 4/5 y pierde la composición en 5/5. Cierre de esta ronda sin integración ni CSV nuevo; 115 pruebas aprobadas.
+
+## Last 90 Minutes · 2026-12-04
+Inicio 16:40 Lima (79 min al cierre). Cinco líneas paralelas de historial: mezcla unilateral, PU, anclas, objetivo micro y challenger científico. ~4 GiB libres; una hebra por línea, carga de columnas acotada; conservar los cuatro CSV, sin Kaggle ni septiembre para elegir. Mantener el corte de nuevos entrenamientos a las 17:00 y proteger entrega manual desde las 17:40 a más tardar.
+- 16:43: E completó cinco cortes; la invariancia afín funciona en sintético pero elimina señal de prevalencia. Cap saturado en los cinco cortes, 124,62 / 188,65 / 20,02. No promover.
+- 16:44: D completa cinco cortes. Brier centrado pierde en MAE14 entero frente al principal en los cinco; +0,107 rolling / +0,083 embargo a macro fija. No promover.
+- 16:44: B completa cinco cortes. PU acotado 123,85 rolling / 177,03 embargo en MAE14 entero; pierde contra ELSA con cap en ambos y la restricción relajada excluye agosto real. No promover.
+- 16:45: E2 descarta el selector de fuentes por falta de pseudo-destinos admisibles; diagnóstico trivariado sin alertas en 12 comparaciones únicas, con potencia limitada por empates. Sin cambios predictivos.
+- 16:45: A completa cinco cortes. Límites simples ampliados de 47–49 pp; el techo estricto contradice ambos lados en 5/5. SuMPE acotado 123,92 / 180,13 MAE14, por detrás del principal. Sin promoción.
+- 16:45: C completa cinco cortes; ninguna ancla modifica la mediana y el intervalo bilateral condicional promedia 33,19 pp. Comparar integración A+B+C de forma diagnóstica antes de concluir si añade información.
+- 16:48: A+C no restringe al principal en ningún corte; añadir B al 1 % excluye al principal y a la verdad en ambos agostos. Al 2 % tampoco restringe al principal. Sin promoción; 115 pruebas aprobadas.
+
+## Ultimate Final Sprint · 2026-12-04
+16:25 Lima. Cuatro SHA originales verificados. Screening paralelo A (regresión de bolsas), B (dependencias), C (residuos OOT) con cinco folds y sin septiembre. No relajar caps para generar tasas. Proteger reproducción y entrega manual.
+- 16:31: C termina sin ganancia micro. A macro idéntica, MAE entero rolling +0,0100 (20 lotes) y +0,0071 (14). Tres folds sin corrección elegible. No promover.
+- 16:33: B completa cinco folds. La cópula directa gana en julio, no en los cortes normales; dentro del cap pierde rolling/embargo y la integración de la dependencia empeora los cinco cortes. No promover.
+- 16:34: A completa cinco folds y tres semillas. Mejor rolling MAE14 123,14 frente a 122,55 principal; cap saturado en 78/90 ajustes. Cierre sin promoción ni integración: los cuatro CSV conservan las huellas y la carpeta nueva sigue vacía. No se abrió septiembre ni se hizo ningún envío. Selección manual antes de las 18:00 Lima.
+
+## Supervisor V2 · 2026-12-04
+Inicio 03:04 Lima. Añadir autoría dinámica y benchmark local por capacidades limitadas. Docker no está activo; no ejecutar Python arbitrario generado en el host. Presupuesto 60 min y seis perspectivas independientes; proteger congelados y prohibir Kaggle/envíos.
+- Supervisor V2 iniciado 03:07:50 Lima. Primera sesión escribió y registró un contraste ortogonal de asimetría entre fuentes, SHA de AST `290041098fec44f55183d61a1140dd474c0d3569bc3e491bbefd7708b716496f`, antes de calcular el benchmark. 113 pruebas aprobadas; cuatro CSV con sus SHA originales.
+- 03:11:40 Lima: primera ronda ejecutada en los cinco folds: ΔMAE +0,415636 rolling / 0 embargo / +0,623453 normal. No promover. V2 abrió automáticamente la segunda sesión (cuantificación) con los resultados de la primera. Suite ampliada: 115 aprobadas, incluidas alteración posregistro, cinco folds sintéticos, contrato de literatura y aislamiento del intérprete.
+- 03:26 Lima: cierre por 18/18 invocaciones, tras 18 min 10 s de los 60 min presupuestados. Nueve programas registrados y evaluados; cuatro propuestas rechazadas por validación. Los eventos confirman que las sesiones 2 y 3 recibieron resultados previos. Los nueve programas empeoraron rolling y normal; ninguno mejoró embargo. Seis obtuvieron las mismas métricas observadas a pesar de tener programas distintos. El alcance de la revisión final quedó limitado al contexto reciente; el balance de los nueve se verificó en el checkpoint completo. EBM + RFF acotada se conserva y los cuatro SHA se revalidaron. Sin procesos activos ni reinicio automático.
+
+## Supervisor de investigación · 2026-12-04
+Reemplazar vigilancia por sesiones CLI independientes con resultados y cálculos locales. No habilitar autoaprobación ni exponer filas al proveedor; límites y parada de Lima explícitos.
+- Vigilante anterior detenido. Supervisor v2.1.4 iniciado 02:43 Lima con `openai/gpt-6.2-sol`, agente `build`; primera sesión real eligió A06. A06–A07 prerregistradas, ejecución local, revisión independiente al agotar los trabajos. 103 pruebas, incluidas exclusión mutua, cancelación, contrato de respuesta y traspaso entre rondas. Cuatro SHA y 49 huellas congeladas comprobados.
+- 02:47 Lima: verificado el encadenamiento de dos sesiones independientes y ejecución de ambos trabajos. A06 aceptó 4/5 cortes, ΔMAE rolling −0,0018, embargo sin cambio y ΔMAE14 histórico +0,0039. A07 obtiene cota condicional hipotética de 76,74–79,02 para tres decisiones con oráculo, no una estimación privada. Sin promoción. Tercera sesión iniciada automáticamente para revisión científica.
+- 02:47:11 Lima: tercera sesión completada y supervisor salió. La propuesta de dispersión por fuente se solapa con `reliable_cap` y `elsa_robust_cap`; no es otro experimento defendible sin distinguir mecanismo o falsación. No quedó ningún vigilante ni experimento activo.
+
+## Autonomous Final Loop · 2026-12-04
+Inicio 02:14 Lima. Auditar cap con artefactos históricos y después probar mecanismos distintos con hipótesis registradas. Parada de entrenamiento 17:00 Lima; cuatro CSV y entorno estable protegidos. Sin Kaggle, septiembre para selección ni envíos.
+- A01–A05: saturación positiva en todos los pares de encoders; placebo empata shock/embargo pero no normal; proyección por tarjeta pierde >50 % de separación; redondeo óptimo no cambia la decisión competitiva; cota sintética documenta no identificación. Conservar principal y los cuatro CSV (SHA y 20 lotes verificados); 99 pruebas. Modo auditoría/espera hasta 17:00. Registro `reports/autonomous_final_loop/`.
+
+## High-Risk Predictive Challenger · 2026-12-04
+Inicio 02:00 Lima; máximo 60 min y margen hasta el cierre 18:00. Sin autorización explícita de checkpoints, no TabICL/TabPFN. Contraste temporal supervisado contra BCE bajo diseño pareado, tres semillas y cinco folds; conservar cuatro CSV, sin Kaggle ni inferencia oficial para elegir.
+- Cierre: caps BCE y contrastivo producen igual macro en las 15 parejas fold×semilla. El contraste reduce deriva normalizada modestamente, pero no mejora la composición ni estabiliza la tasa directa. No se exporta candidato. Resultados y manifiesto en `experiments/high_risk_challenger/`, informe en `reports/high_risk_challenger/report.md`.
+
+## Last Breakthrough · 2026-12-04
+Inicio 01:48 Lima; cierre 18:00 inferido por sede, corte interno 17:00. Puente instrumental discreto/lineal y offset calendario en historia; ningún reentrenamiento del principal ni lectura de septiembre para selección. Mantener cuatro CSV congelados.
+- Cierre: cinco folds; puente de dominio se abstiene siempre, instrumento RCC añade rango sin ganancia. Offset ayuda a cloglog en julio pero pierde en normales y agosto embargo. Contabilidad sin población/ventanas compatibles, no convertir en señal. 96 pruebas y 49 huellas de lock verificadas, cuatro entregas validadas sin nueva inferencia. No CSV ni envío nuevo. Informes y resultados `last_breakthrough/`.
+
+## Final Predictive Attack · 2026-12-04
+Inicio 01:28 Lima; quedan ~16 h 32 min hasta las 18:00 (zona inferida). P0: congelar y reproducir `seg_cap` antes de inferencia experimental autorizada; no tocar envíos. P1+: comparar ternas, intensidad de composición y cuantificadores solo en historia. No consultar Kaggle.
+- P0 completado: `DeepThinkers_RFF_Segmented.csv`, 13 728 clientes, SHA-256 `fedcedd8e0ae0889ffbcffff7d4e57d403f0742e4887805992fd67a858381cb4`. Dos ajustes independientes, comparación byte a byte, 20 lotes e invariancia a inversión de filas. Único archivo en `artifacts/FINAL_PREDICTIVE_ATTACK_UPLOAD/`, abierto en el Explorador. Experimental, sin envío ni selección automática.
+- Cierre: 35 brazos en cinco folds, 892 filas con estrés y 2 464 evaluaciones de 56 ternas. Si se incorpora el segmentado, sustituir v7, no v6: preserva cobertura de composición y casi toda la de baja demanda. ELSA, momentos robustos y variantes GMNet no justifican otra salida oficial. 94 pruebas aprobadas; lock, originales y réplicas verificados. Sin envíos.
+
+## Predictive Breakthrough · 2026-12-03
+Inicio 21:41 Lima, ~20 h 19 min hasta cierre (18:00 Lima inferida, 4 dic.). Solo histórico en `experiments/predictive_breakthrough/`. Evaluar el aporte marginal al portafolio con los tres controles congelados; no consultar ranking ni inferir sobre septiembre sin promoción. Bases pp. 2–4 no confirman autorización de checkpoints externos.
+- Evidencia rolling completa: reemplazar v6 por RFF segmentado mejora el mínimo retrospectivo de 14 lotes en julio y estrés positivo, pero pierde +10,24 en baja demanda y +129,16 ante cambio de composición. El GMNet compacto mezcla alcanzó 88,30 rolling / 339,57 embargo; el beneficio se concentra en julio rolling. No promover. 92 pruebas y 41 huellas congeladas verificadas. Sin inferencia oficial nueva ni envíos.
+- Cierre del panel: consolidados ambos cortes con embargo y los tres rolling (`experiments/predictive_breakthrough/summary/`). RFF segmentado con cap 173,27 embargo frente a 179,63 del principal; confirmación completa 177,62 y media amplitud 178,54. Cross-fitting mejora embargo en los tres cuantificadores directos respecto a sus controles in-fit, pero empeora rolling. No modifica la decisión de portafolio.
+
+## Maximum Predictive Performance · 2026-12-04
+Inicio 21:22 Lima del 3 dic. (02:22 UTC del 4); cierre 18:00 Lima inferida según calendario local. Solo investigación predictiva en historia permitida, rutas `maximum_predictive/`; sin septiembre, Kaggle, MVP ni alteraciones de candidatos. Tratar preentrenados como no habilitados hasta verificar permiso específico.
+- Addendum: panel micro integrado en `experiments/maximum_predictive/consolidated-v2/` (170 filas, 34 brazos × cinco folds). Ensamble fijo/OOT equivalente: 17,711 oracular frente a 17,743 EBM, sin cambio operativo material a macro v7. Se mantuvo el consolidado inicial; 89 pruebas pasaron y 41 huellas congeladas verificadas.
+- Paneles principales: RFF segmentado con cap 121,28 rolling / 173,27 embargo, pero 18,64 normal y hasta +7,29 en estrés; el micro ridge apenas cambia MAE. Revolution temperado 120,55, sin mejora normal/embargo; no promover la mezcla fija. GMNet diagonal APP y TabM local completaron cinco folds sin justificar sustitución. 89 pruebas aprobadas. Huellas congeladas verificadas; sin nuevo CSV oficial.
+
+## Grand Final · Ventaja competitiva 2.0
+Inicio: panel factorial modelo × política, capacidad flexible y abstención; contraste conjunto probabilístico y auditorías en los cinco folds existentes. Rutas nuevas `grand_final/v2`; sin MVP anticipado, datos oficiales de prueba, Kaggle ni modificación de entregas. Los resultados son retrospectivos o simulados, no prospectivos.
+- Cierre 2.0: 45 métricas por fold y 14 400 comparaciones de costo. ML conjunto falla con deriva; temperado no justifica promoción. La comparación factorial muestra el peso de la política; flexible y sustitución automática tras alertas no ganan el ensayo principal. 86 pruebas aprobadas y CSV congelados verificados. Informes en `reports/grand_final/v2/`; segunda laptop y prueba física sin red pendientes.
+
+## Grand Final · 2026-12-03
+Inicio 20:12 local tras lectura de bases y guías. Investigación retrospectiva independiente y simulación financiera agregada; reservar construcción e integración del MVP y materiales de entrega presencial al bloque oficial ante ausencia de permiso inequívoco. No tocar modelos ni CSV congelados; scores públicos comunicados por el equipo se registran solo como evidencia externa.
+- Cierre: 35 métricas por fold (7 brazos × 5), 150 decisiones enteras por semilla, 42 controles sintéticos y 810 filas de valor simulado. Ni Evolution por familia ni Revolution-Lite justifican promoción. El perfil de agosto admite 18 % y 28 % con contaminación libre del 15 %, sin afirmar cobertura. Diez casos operativos ejecutados y 83 pruebas aprobadas. Auditoría verificó las dependencias congeladas, los dos CSV y ambos checkpoints principales. Índice `reports/grand_final/README.md`; manifiesto `artifacts/grand_final/reproducibility_manifest.json`. Sin MVP previo, nuevos envíos, push ni publicación.
+
+## Programa competitivo final · 2026-12-03
+Inicio 19:43 local. Portfolio por mecanismos, no cuadrícula de tasas. Comparar mediana RFF acotada con correcciones relativas a anclas mensuales y fiabilidad por exclusión; en paralelo QP, JCPOT y transporte doblemente robusto. Congelar selección antes de leer cartera oficial; no consultar Kaggle ni enviar.
+- Entrega local: selección congelada antes de inferencia. EBM + mediana RFF acotada 13 524; +205 frente a v7, +512 frente a v6. Dos ajustes independientes reprodujeron SHA-256 `d766793e89c9ea9816ae61c24a27723933bb2f525d8c97feb0c8a5754bd7ac82`; 20 lotes y verificación de invariancia a invertir filas. Carpeta abierta con ese CSV y v7 conservador. Sin acceso a Kaggle ni envío.
+- Cierre experimental: 59 brazos incluidos comparadores, 295 métricas por fold. El QP por clase, JCPOT y DR no justificaron un tercer candidato; la mezcla fija EBM–atención mejoró el oráculo a 17,63 sin mejora operativa material frente a EBM. Consolidado y estrategias en `experiments/final_competitive_research/` y `reports/final_competitive_research/`.
+
+## Multisource · 2026-12-03
+Inicio 18:56 local. Contraste emparejado de pesos por clase, referencias mensuales robustas y deriva regularizada, sin excluir julio como regla. Reutilizar métricas previas, ajustar solo logística v7 y representaciones pequeñas, preservar folds/semillas. Salidas nuevas `experiments/multisource/`; no Kaggle ni cartera oficial para selección.
+- Profundización exploratoria: la mediana de tasas RFF por fuente mejoró 27,62 MAE rolling frente al pool directo, principalmente por agosto. Congelar antes del nuevo estrés tres brazos: mediana directa, mediana con el mismo cap simétrico de 0,30 pp y peso 25 % del screening, y esa corrección con el EBM ya configurado. Mantener v7 y EBM a macro v7 como controles; no retocar el peso por resultado.
+- Cierre: igualar los pesos RFF subió agosto a 22,90 %; retirar solo los negativos de julio lo llevó a 19,62 % (diagnóstico, no regla). Mediana directa 112,90 rolling, frágil a mezcla; EBM + cap 122,80 rolling / 179,63 embargo, hasta +10,28 con baja demanda. 315 filas nuevas en cinco folds y 64 pruebas aprobadas. Manifiestos, tablas e informes consolidados; v7 permanece congelado, sin nuevo CSV, lectura oficial ni uso de Kaggle.
+
+## Aceleración experimental · 2026-12-03
+- Paquete local solicitado: reunir el informe técnico, la tabla maestra, la frontera de Pareto y el registro experimental en `artifacts/REVISION_ACCELERATION/` y abrir la carpeta en el Explorador. Solo copias locales.
+Continuación 18:02 local: cinco folds de tabulares y multivista completos. Comparación integrada predefinida 2×2 (v7/EBM × macro v7/RFF 10 %) en cinco folds y estrés congelado rolling, antes de consolidar; sin modificar ejecuciones previas.
+- Cierre: factorial completado; 125,093 rolling y 184,722 embargo integrados frente a 125,081 y 184,716 para RFF 10 % solo. Conserva deterioro máximo de 11,164 en baja demanda. 88 brazos × 5 folds, 65,74 min acumulados por rama y 54 pruebas aprobadas. Tabla maestra, métricas por fold, tiempos, Pareto e informes consolidados. Se conserva v7, sin CSV nuevo, inferencia oficial ni envío.
+17:17 local, 16 hilos lógicos y RTX 2060 6 GB; ramas experimentales independientes en `experiments/acceleration/`, sin modificar entregables anteriores. Cinco folds congelados, ningún uso de septiembre ni de Kaggle durante selección; medir por separado normal, shock, embargo y oráculo. Presupuesto objetivo 45–90 min de cómputo útil, con checkpoints y registro efectivo del consumo.
+
+- CPS continuo completó 12 configuraciones; la adaptación que recupera parte de julio sobreestima agosto. DFM de amortización reproduce 19,61 MAE en julio; al quitar cuotas pagadas cambia su tasa de 28,33 a 36,48 %. Los 9 cuantificadores especializados experimentales completaron los 5 folds sin fallback. Deep Sets completó cinco folds y obtuvo 159,22 rolling. GMM ponderado empeoró rolling frente a la misma representación conjunta euclidiana. La mezcla RFF 10 % queda como experimento: 125,08 rolling vs. 126,07, con deterioro en meses normales; panel de estrés independiente de la grilla.
+
+## Investigación autónoma · 2026-12-03
+Paquete local de revisión: reunir los seis archivos solicitados, con prefijos de prioridad, en `artifacts/REVISION_AUTONOMOUS/` y abrir la carpeta en el Explorador. Solo copias locales; sin publicación.
+
+Git y contratos revisados. Programa local en `configs/autonomous/`, `experiments/autonomous/`, `reports/autonomous_*`; conservar originales. Presupuesto inicial: dos vistas de momentos (lineales y kernels conjuntos), una prueba de cohorte/dependencia, un scorer no lineal, una proyección residual y dos pruebas macro/decisión; cinco folds congelados, sin acceso a cartera oficial, leaderboard ni envíos. Profundizar solo con ganancia micro ≈0,5 o macro ≈0,2 pp y evidencia de transferencia; no seleccionar por agosto.
+
+- **Screen-v1:** 109,22 s, cinco folds y 16 variantes, v7 reproducido a `1e−8`. RFF conjunto 140,53 rolling y 161,66 embargo: el resultado en julio no transfiere a agosto. Boosting residual mejora oráculo 0,078 y rolling 0,034, lejos de justificar cambio. Panel adicional de 21 escenarios mantiene la guardia.
+- **Coarsening-v1 y cierre:** se preservaron las restricciones finas, dominadas por celdas raras. Con coarsening histórico al 1 %, julio rolling da región de tasas totales 8,75–27,60 % a contaminación 5 %. H76/H77 documentan el sesgo invisible de mezcla y el margen de reasignación a total fijo. 77 hipótesis registradas, 48 pruebas aprobadas, hashes v6/v7 intactos. Sin promoción, CSV nuevo, publicación, push ni envío.
+
+## V8 — inicio · 2026-12-03
+Revisión stage-gated local de CPSM, recuperación temporal e intensidad. Git revisado: fuentes y entregas anteriores se conservan. Solo folds históricos y controles sintéticos; septiembre exclusivamente para auditoría descriptiva de ventanas. No leaderboard ni envío. Presupuesto: dos particiones Z/A, un enlace nuevo, dos tendencias y una cuadratura con tres priors; dos hilos BLAS. Exigir evidencia de transporte y tolerancia a violaciones antes de cualquier integración. Salidas en `experiments/v8/`.
+
+**Cierre V8:** cinco folds completos y nueve mundos sintéticos en `experiments/v8/screen-v1/` (96,2 s; semillas congeladas). CPS ENT/RCC acercó julio a 30,20 % contra 28,40 % real, pero sobreestimó agosto (38,73 % contra 19,36 %); ninguna de las diez combinaciones pasa el filtro TV/soporte/anchura. H3 sin pares certificados; H2 y H7 detenidas sin ajuste redundante. Cloclog con macro fija no mejora el oráculo; tendencia y Student-t no mejoran el rolling. v7 reproducido en los cinco folds a `1e-8`. Se conserva v7; informes, tabla maestra y registro de hipótesis terminados. Sin CSV v8 ni envío.
+
+## Paquete local de revisión — 2026-12-03
+Solicitud del equipo: reunir los seis informes, métricas y CSV solicitados en una carpeta local bajo `artifacts/` y abrirla en el Explorador, sin publicar ni modificar los originales de la entrega.
+
+Preparación para carga manual: verificar `submissions/final_primary.csv` y copiarlo sin cambios como único archivo de `artifacts/KAGGLE_UPLOAD/`. Sin reentrenar ni enviar a Kaggle.
+
+### Primer envío oficial TADQ v6 — 2026-12-03
+El equipo autorizó un único intento de envío mediante Kaggle CLI, exclusivamente de `submissions/final_primary.csv`. Validar contra plantilla, mapa oficial y manifiesto; no reentrenar ni modificar predicciones. Consultar estado y score sin reenviar.
+
+Primer intento: el CLI salió con código 1 y pidió autenticación; no mostró HTTP 401 ni confirmó un envío. El equipo facilitó una credencial legacy. Se hará una consulta previa de solo lectura y se enviará solo si no existe ya ese candidato. La credencial se cargará únicamente en el entorno temporal del proceso, sin copiarla al repositorio ni registrarla.
+
+Resultado con credencial legacy: la consulta previa de solo lectura falló con HTTP 401, confirmado por el SDK. No se realizó una segunda llamada de envío; no hay submission confirmada ni score. CSV verificado (20 lotes oficiales, 13 012 clientes y SHA-256 del manifiesto); Explorador abierto con `artifacts/KAGGLE_UPLOAD/DeepThinkers_TADQ_v6.csv` seleccionado para carga manual. Sin cambios en el CSV ni exposición de credenciales.
+
+## Estado general
+**TADQ v6 entregado:** MAE público oficial **29,50**, segundo puesto al momento del envío manual (reportado por el equipo). Privado desconocido. Se registra solo como resultado externo: no entra en configuraciones, estimación de tasas ni selección. T012–T022 en curso; preservar v6.
+Objetivo: estimar demanda por lote minimizando MAE. Fase: P0 ejecutado y P1 parcial. Estado comprobado: contrato oficial, rolling retrospectivo, embargo, diagnósticos y suite de pruebas. Selector congelado: CatBoost PCC, J=266,495 en desarrollo; no se promueve tras confirmar 113,38 en agosto contra 40,14 de la mediana. Menor MAE medio retrospectivo no oracular entre los candidatos completos: 135,71 (mediana reconciliada), prácticamente igual a 135,95 de la mediana. Bloqueos: disponibilidad efectiva de etiquetas/RCC, pocos meses. No hay modelo final aprobado.
+
+## Actividad T001 — inicio
+- 2026-12-03 13:07 −05:00, Perú · agente OpenCode · `main`, referencia `35c8c2a`.
+- Git revisado: únicamente `.gitignore` no rastreado. No hay bitácora ni código previo. Conservar materiales y datos.
+- Archivos previstos: `AGENTS.md`, manifiesto, config congelada, módulos `src/tadq`, pruebas y reportes. Hipótesis: el error global domina; medir por separado composición. No se ha ejecutado entrenamiento en este punto.
+
+## Tablero
+
+| ID | Actividad | Responsable | Estado | Dependencias | Resultado |
+|---|---|---|---|---|---|
+| T001 | Contrato, rolling, embargo, baselines y reconciliación | OpenCode | DONE | CSV oficiales | Resultados persistidos; ver `reports/t001.md` |
+| T002 | Cuantificación y diagnóstico de régimen | OpenCode | REVIEW | T001 | E023–E028 ejecutados; candidato exploratorio, sin envío |
+| T003 | Forensia de julio y disponibilidad | Equipo | DONE | Datos oficiales | Forensia terminada; latencias no comprobadas |
+| T004–T011 | Benchmark, validación y entrega | OpenCode | DONE | T001–T003 | v6 y respaldo congelados; nueve folds en competitive-v2 |
+| T012–T018 | Auditoría, reparación e hipótesis | OpenCode | REVIEW | T001–T011 | Cinco folds en `experiments/v7-v1`; análisis acotado |
+| T019–T022 | Integración, selección, estrés y entrega | OpenCode | DONE | T012–T018 | `v7_full` pasó umbrales y fue reproducido byte a byte; no enviado |
+
+### Ronda T012–T022 · 2026-12-03
+- T012–T015: `configs/v7.json`, `scripts/run_v7.py`, `src/tadq/research/v7.py`; preservados hashes de v6 y semillas de T001. Cinco folds en `experiments/v7-v1/` (132,23 s en total); benchmark sin cartera oficial ni score público. Réplica 88,19 %: dos indicadores muy raros de amortización explican +3,06 logits medios cada uno. Guardia v7: 18,21 % bajo la misma perturbación. Ganancia micro oracular 0,11, sin sustento para más complejidad; Huber macro concentra la mejora en agosto.
+- T016–T018: `experiments/v7-partition-check-v1.json`, simulación y convolución con semilla 2026. Resumen `v7-summary-v2` corrige un cruce de rolling/embargo en simulación de ranking, preservando `v7-summary-v1`. Tabla maestra idéntica byte a byte entre resúmenes; no se reentrenó por esa corrección.
+- T019–T022: `v7_full` 126,07 rolling, J 212,09, 189,00 embargo, 134,67 estrés de calidad. Se promueve para prueba manual por robustez operativa, sin afirmar superioridad prospectiva. Dos ajustes en 47,75 / 48,98 s producen CSV idénticos: 13 319 clientes, 19,515292 %. Control independiente `experiments/v7-official-check-v1.json`; 42 pruebas aprobadas tras corregir el diagnóstico de esquema inválido. `reports/tadq_v7_technical_report.md` documenta alcance, hipótesis descartadas y procedimientos no ejecutados. Sin envío, commit ni push.
+
+## Reglas de colaboración
+Leer esta bitácora y revisar Git antes de editar. Registrar archivos y actividad, respetar trabajo ajeno y no sobrescribir ejecuciones. Registrar también fallos. No publicar, enviar ni hacer push sin autorización. No incluir secretos ni filas individuales. Separar experimentos en conflicto.
+
+### Programa competitivo T004–T011 · 2026-12-03 15:04 −05:00
+OpenCode, `main` `35c8c2a`. Estado inicial: fuentes locales sin rastrear de T001–T003, que se conservan. Se toma entrega local (`submissions/`, `artifacts/` ignorados), benchmark incremental (`experiments/`), configuración, pruebas e informes nuevos. T004 primero; conservar semillas congeladas, sin leaderboard, sin fuentes externas de datos y sin envío ni push. Todos los resultados temporales nuevos son exploratorios.
+
+- **E034 / T004:** `artifacts/t004-v1/manifest.json` y `submissions/t004_*.csv`; contrato oficial confirmado desde bases y XLSX. v6 19,065812 % (13 012), mediana 18,787643 % (12 822). Ajuste 65,13 s; exportación verificada por un segundo lector. Historia mayo–agosto; semilla/config `t002.json`; no se estimó MAE en septiembre porque no hay etiquetas. Selección congelada sin evaluación externa.
+- **E035–E039 / T005–T009:** configuración restringida `configs/competitive.json`, runners `scripts/competitive.py`, `scripts/summarize_competitive.py`, módulo `src/tadq/research/competitive.py`. `competitive-v1` falló por límite L-BFGS-B en el objetivo agregado (gradiente 3,20e−5). `competitive-v2` usa trust-region con Hessiano-vector analítico y permite registrar el fallo de ese brazo sin abortar los otros. Sin retocar γ, pseudo-lotes ni criterio de parada por MAE. Pruebas del exportador, gradiente e invariancias: 40 aprobadas.
+- **E040 / T006:** `experiments/macro-scenarios-t006-v1.csv`. Diagnóstico de decisión binomial normalizada, no forecast validado: con shocks −2/0/+3/+10 pp, minimax aumenta el MAE normal aproximado de 18,31 a 136,50 para bajar el peor de 341,24 a 204,74. Se conserva como análisis, no como CSV adicional.
+- **E041 / T005–T006:** `experiments/temporal-sensitivity-v2.csv`. Coeficientes/splits T002, datos verificados por hash, sin reentrenar. Semejanza en cuantiles de score empeora agosto a 92,23 y recencia de los últimos dos interceptos a 127,45; no adoptar. Bajo partición aleatoria de residuos fijos, aproximación a MAE centrado 16,88/19,16/17,19. `v1` se preservó al agregar el diagnóstico de varianza.
+- **Control T004:** `artifacts/t004-reproduction/`, `submissions/reproduction-t004/`. Los dos CSV coinciden byte a byte en reentrenamiento desde cero (99,06 s con benchmark en paralelo); recargar joblib también reproduce v6. `experiments/official-quality-v1.json`: cero alertas marginales de faltantes al umbral operativo de +5 pp.
+- **T005–T009, criterio de decisión:** diez semillas de `configs/frozen.json`, histórico oficial, sin calibración con etiqueta del corte. `experiments/competitive-selection-v2/` consolida 3 rolling + 2 embargo; `runtime.csv` registra costo e historia de cada fold. Rolling junio/julio/agosto tardaron 130,60 / 164,35 / 258,99 s. Oracle v6 media 18,00, CatBoost 17,80 (no promover); BCE+Huber 18,04. Huber macro media 126,12 explica su mejora solo en agosto; mediana de mezcla 40 % J=203,02, pero el peso no está respaldado por datos. Integración v6 J=217,31 con MAE 131,31; no se promueven los cambios exploratorios. E039 stress: 369 comparaciones corte×severidad×método incl. limpio, regret medio perturbado 86,25 (v6) vs 16,76 (uniforme). Exclusión de julio, ablación de faltantes e invariancia oficial documentadas en `reports/t009_generalization.md`.
+- **E042 / T010–T011:** cierre local `submissions/final_primary.csv` y `submissions/final_robust.csv`; `artifacts/final-v1/manifest.json` fija modelo, datos, versión y métricas de selección. Ambos reproducen T004 byte a byte, 20 lotes válidos. No se justifica tercer candidato. `reports/final_technical_report.md`, `reports/jury_questions.md`, `reports/competitive_reproduction.md`; 40 pruebas aprobadas. Sin envío, sin commit ni push.
+- **Cierre de E035–E039 · 2026-12-03 15:27 −05:00:** nueve folds finalizados en `experiments/competitive-v2/` (~1 015 s acumulados por fold), consolidados en `experiments/competitive-summary-v2/`. LOMO v6 31,45 / 32,72 / 343,09 / 32,95, solo diagnóstico; Huber empeora los dos primeros cortes con historia no cronológica. Los cinco MAE de v6 rolling/embargo reproducen T002 a `1e-8`. T004–T011 quedan documentadas con el alcance efectivamente ejecutado; no hay holdout independiente ni score oficial. T001–T003 intactas.
+
+## Congelación experimental T001 — anterior a la confirmación
+
+Configuración `configs/frozen.json`: semilla de modelo 2026, diez semillas de partición, CPU, un punto de hiperparámetros por familia, β=0.25. Selección por J sobre junio y julio, con desempate determinista por nombre, entre anclas, PCC individual/ensemble y reconciliación con la mediana histórica. Agosto confirma el candidato seleccionado; los demás se reportan como comparadores, no para retocar la selección. E005 CC, E006/E007 ablations, E008 intercepto en la última referencia anterior con el mismo scorer y E017 oráculo son diagnósticos no elegibles. E008 no se calcula sin historia suficiente y no usa etiquetas de su propio fold. No tratar LOMO como pronóstico; embargo aparte. Protocolo retrospectivo no prueba que las etiquetas consecutivas estuvieran disponibles ex ante.
+
+## Registro de experimentos T001 — 2026-12-03, Perú (−05:00)
+
+Responsable OpenCode · `main`, referencia `35c8c2a` más fuentes locales identificadas por SHA-256. Archivos: `configs/frozen.json`, `src/tadq/`, `scripts/`, `tests/`, entorno fijado, `.gitignore`, `AGENTS.md` y `reports/`. Sin publicación ni envíos.
+
+| ID | Ejecución | Resultado y decisión |
+|---|---|---|
+| E000–E005 | `experiments/t001-dev.json`, 13:12:52, 124,9 s; confirmación `t001-confirm.json`, 13:14:30, 93,2 s | CatBoost seleccionado por margen mínimo en J; peor que mediana en agosto. CC por umbral queda descartado. |
+| E006–E007 | Mismos folds y semillas | Añadir ratios y flags, retirar antigüedad o retirar demografía no mejoró consistentemente el MAE. Diagnóstico, sin cambiar selección. |
+| E008 | Mismo scorer en referencias OOT | Intercepto julio→agosto empeoró 33,73→311,95. No adoptado; junio sin referencia anterior suficiente. |
+| E013–E015 | `t001-mixture.json`, julio, 5/10/20 bins, tolerancias 0,01/0,03, α fijo 0/0,5/1 y guardarraíl | LP ejecutado con una referencia; sensibilidad y no identificación probadas. No equivale a validación multitemporal; no se promueve. |
+| E016–E017 | λ=0/0,5/1 con ancla y oráculo diagnóstico | La composición ayuda modestamente si la tasa está bien estimada. Oráculo sólo histórico. |
+| E020 | `t001-stress.json`, semilla 2026 y semillas congeladas | Diez escenarios sobre julio; ausencia de campos, categorías nuevas, lotes desiguales por partición, cambios de mezcla, etiquetas y concepto. Evidencia de sensibilidad, no calibración de futuro. |
+
+Transferencia con embargo `t001-embargo.json`, 13:12:36, 108,9 s. Se ejecutó en paralelo después de congelar el protocolo. No alimentó al selector. La tabla y figura de rolling/embargo están en `experiments/t001-rolling-summary/`. Un intento de exportación conjunta falló por faltar el JSON LOMO al momento de lectura; reexportación rolling/embargo exitosa. Las ejecuciones anteriores no se sobrescribieron.
+
+Verificación: 26 pruebas aprobadas (incluidas inferencia sintética, LP degenerado, conservación de tasa, categorías nuevas). Próximo paso: cerrar disponibilidad y validar una regla macro con más cortes genuinos; no optimizar agosto ni octubre. Platt/Beta/isotónica, PACC/EM/HDy/BBSE, mezcla multitemporal completa, adversarial validation, mediana predictiva/minimax y ablación completa permanecen pendientes; no se los presenta como implementados.
+
+2026-12-03 13:16:16 −05:00 · OpenCode · T001, protocolo LOMO completado (272,4 s). `t001-lomo.json` y exportación conjunta `experiments/t001-full-summary/` verificados. No se selecciona ni se puntúa generalización cronológica con LOMO.
+
+## T002 — inicio, 2026-12-03 13:32 −05:00
+
+OpenCode · `main`, referencia `35c8c2a`, árbol local de T001 sin commit. Leídos bitácora y AGENTS; T001 queda intacto. Estado IN_PROGRESS. Archivos previstos: `configs/t002.json`, `src/tadq/research/regime.py`, `scripts/run_t002.py`, pruebas nuevas, `reports/t002.md` y salidas inéditas en `experiments/t002/`. No se optimizarán árboles. Toda comparación en los cuatro meses es exploratoria. Reglas antes de ejecutar: C=1, particiones T001, mediana/última/50:50, sin elegir bandas con agosto; oráculo y ajustes contemporáneos solo diagnósticos. Las tasas finales para septiembre no se calculan.
+
+T002, incidencias: los intentos inicial y `v2` agotaron 800 iteraciones L-BFGS-B al ajustar el fold de julio; se abortaron sin resultados definitivos. `v2` además separó la calibración del pool de remuestreo en el control sintético. `v3` cambia únicamente el solver a trust-region Newton con producto Hessiano-vector analítico y verificación de gradiente medio máximo ≤1e−7. Los parámetros del experimento y las reglas de selección no se ajustaron mirando agosto. Se verificaron SHA-256 de configuración y módulos originales de T001 contra los registrados en su benchmark: sin cambios.
+
+T002, control de comparabilidad: `v3` terminó en 170,2 s y se conserva. Sus cosenos directo vs. compartido no son interpretables como efecto de régimen: las dos optimizaciones diferían incluso al haber un solo mes, donde ambos modelos deberían coincidir. `v4` vuelve a evaluar con el mismo solver y tolerancia para los dos brazos de E024/E028; no cambia pérdidas, datos, semillas ni reglas de tasa. No se reutilizan los cosenos de `v3` como evidencia.
+
+T002, resultado macro: compartido + mediana de interceptos MAE 16,99/343,99/32,95 (media 131,31); mediana uniforme media 135,95. La composición con tasa oráculo solo aporta 1–2 clientes/lote vs. uniforme; no se adopta el residual adicional. En deciles se ajustó mejor un factor multiplicativo que uno aditivo/logístico, pero no en todos los perfiles. En E027, con X idéntica, las tasas reales sintéticas fueron 12,50/18,67/28,14% y PACC mantuvo 20,00%. PACC, HDy, EM y LP quedan diagnósticos. E023–E028 documentados en `reports/t002.md`; 30 pruebas aprobadas. Próximo paso: revisar disponibilidad ex ante y conseguir evidencia de cortes nuevos antes de congelar una regla para envío.
+
+2026-12-03 13:44 −05:00 · OpenCode · T002 `v4` completado (294,6 s) en `experiments/t002/e023-e028-v4/`; tablas en `experiments/t002/summary/`. Confirmada igualdad cuando solo hay un mes de ajuste y ausencia de mejora material bajo oráculo entre los dos scorers. Sin entrenar árboles, puntuar prueba, incorporar fuentes externas ni generar envíos. REVIEW para revisión conjunta; ningún modelo promovido automáticamente.
+
+## T003 — July Shock Forensic Audit, 2026-12-03 13:51 −05:00
+OpenCode · `main` `35c8c2a` · IN_PROGRESS. Leídos AGENTS, T001/T002 y diccionario completo. Se conserva el bloqueo paralelo de disponibilidad ex ante. Nuevos archivos `scripts/*t003*`, `tests/test_forensics.py`, `reports/t003_july_forensics.md`, `experiments/t003/`. Reusar agregados T002 sin recalibrar selección; medir composición, drift y firmas alternativas. Septiembre solo se usa como cartera no etiquetada para drift. No submissions.
+
+2026-12-03 14:00 −05:00 · OpenCode · T003 forense REVIEW. E029 integridad/drift (semilla 2026, 7 pares, 3 ablaciones); E030 segmentación y mecanismos (scorer entrenado en mayo, LOSO retrospectivo); E031 contrafactual/celdas/density ratios (cross-fit 2 y caps 3/10); E032 verificación de MAE, señales y stress (semillas T001/T002); E033 contexto macro público, sin uso predictivo. Diferencia junio→julio 10,187 pp; contribución simétrica de composición 0,03–0,19 pp según método; AUC adversarial reducido 0,526; MAE julio reproducido independientemente 343,99, igual a cota. Las nuevas señales no dieron mejora estable. Correcciones H4: Powell alcanzó máximo de evaluaciones en logística de dos parámetros; se preservaron segmentos, descomposición y figuras y se reejecutó solo enlaces con gradiente analítico. H9: primera ejecución falló por rutas `\\` en claves SHA del JSON T002; normalizadas y reejecución completa en `predictive-v2`. 37 pruebas aprobadas. Informe y matriz completos; bloqueo de fuentes permanece: pedir ventanas reales, deduplicación, fecha valor/publicación RCC y cortes inéditos. Sin modificaciones a T001/T002, predicción oficial o envío.

@@ -1,0 +1,8 @@
+{
+  "cap_scales": [0.5, 1.0],
+  "view_drift_floor": 0.10,
+  "crossfit_folds": 3,
+  "simulation_seeds": 128,
+  "seed_start": 81927,
+  "stress": ["low_demand", "shock_intercept", "top_shock", "covariate_mix", "mask6_exact", "mcar10"]
+}

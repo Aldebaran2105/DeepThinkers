@@ -1,0 +1,17 @@
+{
+  "views": {
+    "ent": ["AVANCE_CUO_TOT", "SALDO_VIGENTE", "NRO_DESEMBOLSOS_ENT_ULT60M"],
+    "rcc": ["SALCAP_TOT_RCC", "NROENT_DIR_CONSUMO_RCC_3M", "SALDO_CONSUMO_PROM_RCC_ULT3M"],
+    "tarjeta": ["NROENT_USO_TARJ_RCC", "MTOUSO_TARJETA_RCC"],
+    "amortizacion": ["MESES_PENDIENTES_MAX", "AVANCE_MONTO_MAX", "NRO_CUO_PAG_MIN"],
+    "demografia": ["EDAD", "INGRESO"]
+  },
+  "rff_components": 32,
+  "contamination": [0.01, 0.02, 0.05],
+  "min_temporal_separation_ratio": 3,
+  "ridge": 0.02,
+  "boost_rounds": 80,
+  "boost_fraction": 0.5,
+  "micro_gate": 0.5,
+  "macro_gate_pp": 0.2
+}

@@ -1,0 +1,28 @@
+{
+  "protocols": {
+    "rolling": ["2025-06", "2025-07", "2025-08"],
+    "embargo": ["2025-07", "2025-08"]
+  },
+  "threads": 2,
+  "model_seeds": [2026, 2027],
+  "reference_fraction": 0.25,
+  "hidden": 64,
+  "embedding": 16,
+  "epochs": 16,
+  "warmup_epochs": 3,
+  "batch": 2048,
+  "align_per_cell": 128,
+  "learning_rate": 0.002,
+  "weight_decay": 0.01,
+  "rff_per_scale": 32,
+  "rff_scales": [0.5, 1.0, 2.0],
+  "arms": {
+    "mlp": {"penalty": 0.0, "alignment": "none"},
+    "gls": {"penalty": 0.25, "alignment": "adversarial_cond"},
+    "coral": {"penalty": 4.0, "alignment": "coral_marginal"},
+    "coral_cond": {"penalty": 4.0, "alignment": "coral_cond"},
+    "mmd": {"penalty": 1.0, "alignment": "mmd_marginal"},
+    "mmd_cond": {"penalty": 1.0, "alignment": "mmd_cond"}
+  },
+  "stress": ["mask6_exact", "block_ent", "scale_income", "shock_intercept", "top_shock", "covariate_mix"]
+}

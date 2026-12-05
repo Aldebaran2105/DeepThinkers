@@ -1,0 +1,24 @@
+{
+  "threads": 2,
+  "lots": 20,
+  "folds": [
+    ["rolling", "2025-06"], ["rolling", "2025-07"], ["rolling", "2025-08"],
+    ["embargo", "2025-07"], ["embargo", "2025-08"]
+  ],
+  "soft_gating": {
+    "blocks": {
+      "ent": ["SALDO_VIGENTE", "NRO_DESEMBOLSOS_ENT_ULT60M", "NRO_MESES_ACTIVO_ENT_ULT60M"],
+      "rcc": ["SALCAP_TOT_RCC", "NROENT_DIR_CONSUMO_RCC_3M", "SALDO_CONSUMO_PROM_RCC_ULT3M"],
+      "tarjeta": ["NROENT_USO_TARJ_RCC", "MTOUSO_TARJETA_RCC"],
+      "amortizacion": ["MESES_PENDIENTES_MAX", "AVANCE_MONTO_MAX", "NRO_CUO_PAG_MIN"]
+    },
+    "temperature": 1.0,
+    "global_prior": 0.5,
+    "expert_c": 0.005
+  },
+  "dro_temperature": 0.02,
+  "vrex_penalty": 10.0,
+  "irm_penalty_schedule": [1.0, 10.0],
+  "max_iter": 800,
+  "gradient_limit": 0.000002
+}

@@ -1,0 +1,5 @@
+# Generalización operativa, no prospectiva
+
+Sobre agosto histórico, entrenamiento únicamente con meses anteriores: diez casos y agregación posterior con 1, 7 y 31 lotes desiguales cuando la entrada es válida. Columnas invertidas, índice nuevo e IDs extra no cambian la predicción. Cartera de 137 filas y subconjunto de mayor propensión funcionan sin excepciones; no se estimó precisión para ellos. Columnas obligatorias ausentes y tipo numérico inválido se rechazan. Ingreso ×100, ingreso totalmente faltante y categoría desconocida en toda la cartera producen calidad 0 y ancla uniforme **18,21 %**. El cambio de composición conservó calidad 1: no hay detector universal.
+
+Se validaron cotas de conteos y reconciliación al total redondeado. Esos lotes solo prueban el agregador, no el lector del mapa oficial. No se evalúa generalización independiente, seguridad del servidor inexistente, heterogeneidad por grupo ni garantía de latencia. [Resultados](../../experiments/grand_final/research-v2/generalization_cases.csv).

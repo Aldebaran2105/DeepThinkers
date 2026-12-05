@@ -1,0 +1,12 @@
+{
+  "seed": 2026,
+  "partitions": [17,31,43,59,73,101,137,163,197,223],
+  "lots": 20,
+  "C": 1.0,
+  "max_iter": 800,
+  "hist_bins": [10, 20],
+  "compatibility_tolerance": [0.01, 0.03],
+  "normal_weight": 0.75,
+  "held_out_world_shift": [-0.5, 0, 0.6],
+  "synthetic_prior": 0.28
+}

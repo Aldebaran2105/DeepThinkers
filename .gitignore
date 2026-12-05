@@ -1,0 +1,31 @@
+# Local competition downloads; keep the tracked materials and templates.
+/datos/*
+!/datos/diccionario.xlsx
+!/datos/plantilla_envio_reto1.csv
+!/datos/plantilla_envio_reto2.csv
+!/datos/plantilla_envio_reto3.csv
+data-league-2026-reto-3-volumen*.zip
+entrenamiento.csv
+prueba.csv
+mapa_lotes_reto3.csv
+
+# Local environments and credentials.
+/.venv/
+/.venv-tadq/
+/artifacts/
+/submissions/
+/experiments/
+__pycache__/
+.pytest_cache/
+*.egg-info/
+/.kaggle/
+/.kagglehub/
+kaggle.json
+access_token
+access_token.txt
+.env
+.env.*
+!.env.example
+
+# Local editor log.
+/.vscode/.server-controller-port.log

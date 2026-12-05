@@ -1,0 +1,9 @@
+{
+  "seeds": [1731, 1732, 1733], "components": 4, "max_rows": 8000,
+  "contamination": [0, 0.05, 0.15], "prior_scales": [0.03, 0.10],
+  "directions_pp": [-10,-3,0,3,10], "capture": [0.05,0.10,0.20],
+  "cost_pairs": [[1,1],[4,1],[9,1]], "weights": [0.25,0.50,0.25],
+  "ambiguity": [0.10,0.30,1.0], "budget_multipliers": [0.9,1.3],
+  "flex_fraction": 0.25, "flex_reservation": 0.2, "flex_activation": 1.0,
+  "review_disagreement_pp": 0.2, "review_loo_pp": 1.0
+}

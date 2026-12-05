@@ -1,0 +1,399 @@
+{
+  "state": "review_complete_budget",
+  "reason": "Conservaría EBM+RFF acotada. Las tres variantes pasaron el control de mezcla exacta, pero ninguna mejoró embargo ni corte alguno fuera de julio, y todas empeoraron rolling y normal. El control comprueba que la regla recupera la prevalencia cuando solo cambia la mezcla; no distingue un cambio de prevalencia de una deriva alineada con el contraste entre clases. La mejor oportunidad pendiente es medir esa confusión directamente, no ensayar otra corrección RFF. Harían falta varios cortes internos etiquetados, consecutivos y no reutilizados, con conteos reales y resúmenes RFF por clase calculados offline y sin exportaciones. Los resúmenes por clase permitirían diagnosticar la deriva después de congelar las predicciones, nunca alimentarlas. Antes de abrir las etiquetas habría que fijar el diagnóstico, el umbral de mejora en MAE de conteos y la comparación con la referencia, incluyendo embargo y normal. Con los cuatro cortes y los cinco folds ya reutilizados, otra variante solo aportaría evidencia retrospectiva.",
+  "pid": 59348,
+  "agent_pid": null,
+  "worker_pid": null,
+  "iteration": 18,
+  "experiment": null,
+  "elapsed_s": 1089.6,
+  "started_lima": "2026-12-04T03:07:50.466157-05:00",
+  "updated_lima": "2026-12-04T03:26:00.018104-05:00",
+  "cutoff_lima": "2026-12-04T16:59:00-05:00",
+  "calls": 18,
+  "max_calls": 18,
+  "latest_improvement": null,
+  "champion": "ebm_cap",
+  "next_hypothesis": "sin nueva ronda automática",
+  "resources": {
+    "cpu_threads": 2,
+    "gpu": "unused",
+    "active_children": 0
+  },
+  "sessions": [
+    "ses_dbfe79312ffeQgsn1MEc912A8r",
+    "ses_dbfe4139effea49CmhX45CaqCr",
+    "ses_dbfe312c4ffeSNwmOPAf8xASz4",
+    "ses_dbfe22a35ffeyy0vDG9sXs8bGg",
+    "ses_dbfe136e3ffewvvfKLjmtZCfJf",
+    "ses_dbfe0ad80ffeBGbRotwZhuz6D2",
+    "ses_dbfdfa000ffe696JRko2rYhXK0",
+    "ses_dbfdedb43ffee6a9ne77GXVXKY",
+    "ses_dbfde656fffe8QsT6y7CSIuoSU",
+    "ses_dbfde16cdffemUdlkEhVWTayQf",
+    "ses_dbfdd2925ffeVSVbjP8xBgBw3n",
+    "ses_dbfdc3996ffeaPHghkCrK7FADL",
+    "ses_dbfdbe412ffe7tFj7gAptFcA5A",
+    "ses_dbfdb142dffeNGwvBnA35bmH80",
+    "ses_dbfd9f3d4ffep6I4MU6u270SDc",
+    "ses_dbfd936c5ffeO41hYNoLmD1f3H",
+    "ses_dbfd8279cffeLlVvh0d5gqsjDq",
+    "ses_dbfd71a92ffetTxB3endWGX8fj"
+  ],
+  "completed": {
+    "01-contraste_ortogonal_asimetria_entre_fuentes": {
+      "delta_mae": {
+        "rolling": 0.415636,
+        "embargo": 0.0,
+        "normal": 0.623453,
+        "shock": 0.0
+      },
+      "delta_mae14": {
+        "covariate_mix": 0.0,
+        "low_demand": 0.85033,
+        "mask6_exact": 0.0,
+        "observed": 0.20279,
+        "shock_intercept": -0.85033
+      },
+      "non_july_improved": 0,
+      "oracle_delta": -0.0,
+      "retrospective": true,
+      "synthetic": {
+        "passed": true,
+        "mode": "macro"
+      },
+      "program_sha256": "290041098fec44f55183d61a1140dd474c0d3569bc3e491bbefd7708b716496f",
+      "status": "screened_not_promoted"
+    },
+    "02-ganancia_radial_momento_sin_prevalencia": {
+      "delta_mae": {
+        "rolling": 0.416362,
+        "embargo": 0.0,
+        "normal": 0.624542,
+        "shock": 0.0
+      },
+      "delta_mae14": {
+        "covariate_mix": 0.0,
+        "low_demand": 1.09107,
+        "mask6_exact": 0.0,
+        "observed": 0.21027,
+        "shock_intercept": -1.09107
+      },
+      "non_july_improved": 0,
+      "oracle_delta": -0.0,
+      "retrospective": true,
+      "synthetic": {
+        "passed": true,
+        "mode": "macro"
+      },
+      "program_sha256": "92a7f091842d1cb8b661ad677517770b5b7fb9ac568dd741d316addf3173fa51",
+      "status": "screened_not_promoted"
+    },
+    "03-huber_residuo_localizado_rff": {
+      "delta_mae": {
+        "rolling": 0.768047,
+        "embargo": 2.237553,
+        "normal": 0.695907,
+        "shock": 0.912328
+      },
+      "delta_mae14": {
+        "covariate_mix": 0.0,
+        "low_demand": -0.69196,
+        "mask6_exact": 0.0,
+        "observed": 1.28304,
+        "shock_intercept": 0.69196
+      },
+      "non_july_improved": 0,
+      "oracle_delta": 0.0,
+      "retrospective": true,
+      "synthetic": {
+        "passed": true,
+        "mode": "macro"
+      },
+      "program_sha256": "4c5d01d3593f1e4ce2b323fc5c93069399f723bc2ffcdce54b13d363b7c5cbb5",
+      "status": "screened_not_promoted"
+    },
+    "06-deriva_comun_por_segmento_historico": {
+      "delta_mae": {
+        "rolling": 0.415636,
+        "embargo": 0.0,
+        "normal": 0.623453,
+        "shock": 0.0
+      },
+      "delta_mae14": {
+        "covariate_mix": 0.0,
+        "low_demand": 0.85033,
+        "mask6_exact": 0.0,
+        "observed": 0.20279,
+        "shock_intercept": -0.85033
+      },
+      "non_july_improved": 0,
+      "oracle_delta": -0.0,
+      "retrospective": true,
+      "synthetic": {
+        "passed": true,
+        "mode": "macro"
+      },
+      "program_sha256": "9839db239242e3a9f3a01264f0e5d0b42f0b6734b397ad99868f161e6756c207",
+      "status": "screened_not_promoted"
+    },
+    "07-envolvente_monotona_de_fuentes": {
+      "delta_mae": {
+        "rolling": 0.415636,
+        "embargo": 0.0,
+        "normal": 0.623453,
+        "shock": 0.0
+      },
+      "delta_mae14": {
+        "covariate_mix": 0.0,
+        "low_demand": 0.85033,
+        "mask6_exact": 0.0,
+        "observed": 0.20279,
+        "shock_intercept": -0.85033
+      },
+      "non_july_improved": 0,
+      "oracle_delta": -0.0,
+      "retrospective": true,
+      "synthetic": {
+        "passed": true,
+        "mode": "macro"
+      },
+      "program_sha256": "2bba0a3b34349997fcabfaf8a12e3ab5763dadfe69878fd26c7834dc283fc050",
+      "status": "screened_not_promoted"
+    },
+    "11-atenuacion_radial_rff_compartida": {
+      "delta_mae": {
+        "rolling": 0.415636,
+        "embargo": 0.0,
+        "normal": 0.623453,
+        "shock": 0.0
+      },
+      "delta_mae14": {
+        "covariate_mix": 0.0,
+        "low_demand": 0.85033,
+        "mask6_exact": 0.0,
+        "observed": 0.20279,
+        "shock_intercept": -0.85033
+      },
+      "non_july_improved": 0,
+      "oracle_delta": -0.0,
+      "retrospective": true,
+      "synthetic": {
+        "passed": true,
+        "mode": "macro"
+      },
+      "program_sha256": "3e102a99da04a9933ef95e0f7c5fbaf145ba6d416a8563ebf997bac1b2031fb6",
+      "status": "screened_not_promoted"
+    },
+    "14-intervalo_rff_atenuacion_por_clase": {
+      "delta_mae": {
+        "rolling": 0.415636,
+        "embargo": 0.0,
+        "normal": 0.623453,
+        "shock": 0.0
+      },
+      "delta_mae14": {
+        "covariate_mix": 0.0,
+        "low_demand": 0.85033,
+        "mask6_exact": 0.0,
+        "observed": 0.20279,
+        "shock_intercept": -0.85033
+      },
+      "non_july_improved": 0,
+      "oracle_delta": -0.0,
+      "retrospective": true,
+      "synthetic": {
+        "passed": true,
+        "mode": "macro"
+      },
+      "program_sha256": "fba10acc0139216375823f804ee36231558ef4a7079e038d0a6c4427060e9ad4",
+      "status": "screened_not_promoted"
+    },
+    "16-factor_comun_mediana_rff": {
+      "delta_mae": {
+        "rolling": 0.415636,
+        "embargo": 0.0,
+        "normal": 0.623453,
+        "shock": 0.0
+      },
+      "delta_mae14": {
+        "covariate_mix": 0.0,
+        "low_demand": 0.85033,
+        "mask6_exact": 0.0,
+        "observed": 0.20279,
+        "shock_intercept": -0.85033
+      },
+      "non_july_improved": 0,
+      "oracle_delta": -0.0,
+      "retrospective": true,
+      "synthetic": {
+        "passed": true,
+        "mode": "macro"
+      },
+      "program_sha256": "d2e3732b4a5ab8aab58ccbbe739383f38c8be994ccc4d21b0ca2efda84847719",
+      "status": "screened_not_promoted"
+    },
+    "17-consenso_espectral_mediana_bicuadrada": {
+      "delta_mae": {
+        "rolling": 0.633113,
+        "embargo": 0.0,
+        "normal": 0.94967,
+        "shock": 0.0
+      },
+      "delta_mae14": {
+        "covariate_mix": 0.0,
+        "low_demand": 2.07076,
+        "mask6_exact": 0.0,
+        "observed": 0.34174,
+        "shock_intercept": -2.07076
+      },
+      "non_july_improved": 0,
+      "oracle_delta": -0.0,
+      "retrospective": true,
+      "synthetic": {
+        "passed": true,
+        "mode": "macro"
+      },
+      "program_sha256": "1e4723a1190f0c06726b979318334c2f25cdcc5c40b0a84a3346bdea0159fbc3",
+      "status": "screened_not_promoted"
+    }
+  },
+  "run": "experiments/autonomous_final_loop/supervisor_v2/20261204-030750-7113d8c8",
+  "version": 2,
+  "perspective": "auditor estadístico independiente · cierre",
+  "budget_minutes": 60,
+  "research_history": [
+    {
+      "role": "econometrista financiero",
+      "rejected": "Programa demasiado complejo"
+    },
+    {
+      "slug": "atenuacion_radial_rff_compartida",
+      "hypothesis": "Parte del error de embargo podría venir de observaciones poco informativas cuyas fases RFF se cancelan aproximadamente. Si su proporción es similar en ambas clases, el perfil destino se aproxima a a·(n+p·d), donde n es el perfil negativo medio, d es el contraste medio entre clases y 0<a≤1. La componente de n ortogonal a d identifica a sin confundirlo con p. El programa corrige el piloto solo si ambas direcciones son identificables y la solución respeta las restricciones del modelo.",
+      "review": "La envolvente y la fuente análoga dejaron embargo intacto, empeoraron rolling y normal y no mejoraron ningún corte no julio. Eso no distingue una señal cruda inútil de una señal anulada por la guardia. Este experimento no repondera fuentes ni usa su dispersión: contrasta una reducción común de la magnitud de los perfiles de ambas clases. En la mezcla agrupada exacta, a=1 y el piloto recupera .16, .20 y .24 si el contraste no es nulo; si la atenuación no es identificable, se conserva ese piloto. Si la deriva no apunta hacia el origen RFF o afecta a cada clase de forma distinta, el mecanismo no es válido. Los folds reutilizados permiten falsación retrospectiva, no validación privada.",
+      "result": {
+        "delta_mae": {
+          "rolling": 0.415636,
+          "embargo": 0.0,
+          "normal": 0.623453,
+          "shock": 0.0
+        },
+        "delta_mae14": {
+          "covariate_mix": 0.0,
+          "low_demand": 0.85033,
+          "mask6_exact": 0.0,
+          "observed": 0.20279,
+          "shock_intercept": -0.85033
+        },
+        "non_july_improved": 0,
+        "oracle_delta": -0.0,
+        "retrospective": true,
+        "synthetic": {
+          "passed": true,
+          "mode": "macro"
+        },
+        "program_sha256": "3e102a99da04a9933ef95e0f7c5fbaf145ba6d416a8563ebf997bac1b2031fb6",
+        "status": "screened_not_promoted"
+      }
+    },
+    {
+      "role": "auditor estadístico",
+      "no_hypothesis": "La atenuación radial pasó el control de mezcla exacta, pero no mejoró embargo, empeoró rolling y normal y no mejoró ningún corte fuera de julio. Eso descarta esa regla aplicada en la retrospectiva; no distingue una deriva compartida de una deriva específica de clase. Con los insumos disponibles en destino, un desplazamiento alineado con el contraste RFF entre clases puede confundirse exactamente con un cambio de prevalencia. No inscribiría otra corrección sin evidencia que permita separarlos. Pediría, por fold y corte etiquetado, dos escalares: las proyecciones b0 y b1 de la deriva de cada perfil de clase sobre el contraste histórico, normalizadas por la norma al cuadrado de ese contraste y calculadas con referencias que excluyan el corte. Para el estimador lineal de mezcla, antes de recortes, el sesgo en tasa es exactamente (1-p)b0+p b1, donde p es la tasa etiquetada. Así se puede comprobar si ambas clases empujan el conteo en la misma dirección, si domina una sola o si se cancelan, sin emitir filas. Los cortes reutilizados sirven para descartar mecanismos; haría falta un corte etiquetado no reutilizado para confirmar que una nueva regla reduce el MAE."
+    },
+    {
+      "role": "investigador matemático",
+      "rejected": "Programa demasiado complejo"
+    },
+    {
+      "slug": "intervalo_rff_atenuacion_por_clase",
+      "hypothesis": "Si la cancelación de fases RFF difiere entre clases, corregir con un único factor de atenuación puede sesgar la tasa. Con perfiles medios n y p, la componente identificable del destino es αn+βp. Si cada clase solo pierde amplitud, α no supera la fracción negativa y β no supera la positiva: la prevalencia queda en [β, 1−α]. En vez de estimar un punto no identificado, la regla mueve el ancla solo hasta el extremo compatible más cercano. Aplica el intervalo únicamente si los coeficientes son factibles y la dirección de atenuación explica al menos la mitad de la energía residual del piloto lineal.",
+      "review": "La atenuación compartida pasó el control exacto, pero dejó embargo igual, empeoró rolling y normal y no mejoró fuera de julio. Eso descarta aquella corrección, no demuestra atenuación diferencial. Esta prueba renuncia a recuperar una tasa puntual por inversión radial: pregunta si la masa identificable de cada clase basta para detectar que el ancla es incompatible. En la mezcla agrupada exacta, α=1−t y β=t, así que el intervalo colapsa a t y el piloto también devuelve t para un contraste no degenerado: .16, .20 y .24. Una deriva alineada con el contraste aún puede confundirse con prevalencia; ni el control exacto ni los folds reutilizados constituyen validación privada.",
+      "result": {
+        "delta_mae": {
+          "rolling": 0.415636,
+          "embargo": 0.0,
+          "normal": 0.623453,
+          "shock": 0.0
+        },
+        "delta_mae14": {
+          "covariate_mix": 0.0,
+          "low_demand": 0.85033,
+          "mask6_exact": 0.0,
+          "observed": 0.20279,
+          "shock_intercept": -0.85033
+        },
+        "non_july_improved": 0,
+        "oracle_delta": -0.0,
+        "retrospective": true,
+        "synthetic": {
+          "passed": true,
+          "mode": "macro"
+        },
+        "program_sha256": "fba10acc0139216375823f804ee36231558ef4a7079e038d0a6c4427060e9ad4",
+        "status": "screened_not_promoted"
+      }
+    },
+    {
+      "role": "competidor de ciencia de datos (sin consultar Kaggle)",
+      "rejected": "Construcción no admitida: Constant"
+    },
+    {
+      "slug": "factor_comun_mediana_rff",
+      "hypothesis": "Un cambio en la composición de las carteras puede desplazar los perfiles RFF de ambas clases en una dirección común, sin cambiar la prevalencia. Si los puntos medios de las fuentes siguen un factor aditivo con intensidades asimétricas, su mediana por coordenada menos su media recupera la dirección del factor. Estimo la tasa con el contraste de clases ortogonal a esa dirección, solo si el factor explica más de la mitad de la variación histórica de los puntos medios y queda más de la mitad de la energía del contraste. Si no, uso el piloto lineal agrupado.",
+      "review": "La atenuación radial y el intervalo por clase no mejoraron embargo ni ningún corte fuera de julio. Aquí no se corrige una pérdida de amplitud: se usa la variación entre fuentes para identificar una dirección aditiva y se elimina del contraste un solo factor. En mezcla exacta agrupada, z=t*d y el contraste residual satisface w·d=w·w, así que tanto la rama ajustada como el piloto devuelven t si el contraste no es degenerado. Esto no identifica una deriva nueva alineada con el contraste. Los folds reutilizados sirven para descartar la regla, no para validarla en privado.",
+      "result": {
+        "delta_mae": {
+          "rolling": 0.415636,
+          "embargo": 0.0,
+          "normal": 0.623453,
+          "shock": 0.0
+        },
+        "delta_mae14": {
+          "covariate_mix": 0.0,
+          "low_demand": 0.85033,
+          "mask6_exact": 0.0,
+          "observed": 0.20279,
+          "shock_intercept": -0.85033
+        },
+        "non_july_improved": 0,
+        "oracle_delta": -0.0,
+        "retrospective": true,
+        "synthetic": {
+          "passed": true,
+          "mode": "macro"
+        },
+        "program_sha256": "d2e3732b4a5ab8aab58ccbbe739383f38c8be994ccc4d21b0ca2efda84847719",
+        "status": "screened_not_promoted"
+      }
+    },
+    {
+      "slug": "consenso_espectral_mediana_bicuadrada",
+      "hypothesis": "Si la deriva entre cortes sesga la tasa a través de una minoría de coordenadas RFF, el piloto cuadrático puede quedar dominado por esas coordenadas. Cada coordenada con contraste suficiente implica una tasa. Estimo primero su consenso por mediana y luego refino con pesos bicuadrados de Tukey: las coordenadas incompatibles con el consenso pierden peso y ninguna gana influencia ilimitada por tener alto contraste. Si no hay mayoría de coordenadas informativas, conservo el piloto. La hipótesis es sobre contaminación localizada, no sobre un shock invisible.",
+      "review": "El intervalo por clase y la eliminación del factor común dejaron embargo igual, empeoraron rolling y normal y no mejoraron fuera de julio. Aquí no se estima atenuación ni se elimina una dirección histórica: se prueba si limitar la influencia de coordenadas discordantes mejora frente al mismo piloto. En mezcla agrupada exacta, z = t*d: el piloto y todas las tasas informativas valen t para contraste no degenerado, de modo que ambas ramas preservan .16, .20 y .24. Una deriva extendida o alineada con d puede engañar también al consenso. Los folds reutilizados sirven para descartar la regla, no para validarla en privado.",
+      "result": {
+        "delta_mae": {
+          "rolling": 0.633113,
+          "embargo": 0.0,
+          "normal": 0.94967,
+          "shock": 0.0
+        },
+        "delta_mae14": {
+          "covariate_mix": 0.0,
+          "low_demand": 2.07076,
+          "mask6_exact": 0.0,
+          "observed": 0.34174,
+          "shock_intercept": -2.07076
+        },
+        "non_july_improved": 0,
+        "oracle_delta": -0.0,
+        "retrospective": true,
+        "synthetic": {
+          "passed": true,
+          "mode": "macro"
+        },
+        "program_sha256": "1e4723a1190f0c06726b979318334c2f25cdcc5c40b0a84a3346bdea0159fbc3",
+        "status": "screened_not_promoted"
+      }
+    }
+  ]
+}

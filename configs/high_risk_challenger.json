@@ -1,0 +1,1 @@
+{"seeds":[1729,1730,1731],"steps":500,"cell_batch":32,"width":48,"embedding":12,"temperature":0.15,"contrast_weight":0.15,"calibration_fraction":0.25,"simulation_seeds":128,"simulation_start":81927}
