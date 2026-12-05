@@ -96,14 +96,32 @@ button:disabled { opacity: .42; cursor: not-allowed; }
 .graph-enter { min-width: 116px; }
 .graph-session { display: flex; align-items: center; gap: 8px; }
 .bank-name { color: #64748B; font-weight: 820; font-size: .84rem; }
-.graph-welcome { position: fixed; left: clamp(18px, 7vw, 105px); top: 46%; transform: translateY(-50%); }
 .graph-loading { min-height: 100svh; display: flex; justify-content: center; align-items: center; gap: 14px; color: #475569; font-size: .94rem; font-weight: 750; }
 .graph-spinner { width: 21px; height: 21px; border: 2px solid #E2E8F0; border-top-color: #2563EB; border-radius: 50%; animation: graph-spin .7s linear infinite; }
 @keyframes graph-spin { to { transform: rotate(360deg); } }
 @keyframes graph-reveal { from { opacity: 0; } to { opacity: 1; } }
-.graph-welcome > div { display: flex; gap: 10px; align-items: center; color: #0F766E; font-size: .84rem; font-weight: 850; text-transform: uppercase; letter-spacing: .12em; }
-.graph-welcome h1 { font-weight: 900; line-height: 1; letter-spacing: -.065em; font-size: clamp(3rem, 8vw, 7rem); margin: 15px 0 10px; }
-.graph-welcome p, .graph-caption p { color: #475569; }
+.graph-caption p { color: #475569; }
+.welcome-page { padding: 85px clamp(18px, 6vw, 88px) clamp(24px, 5vw, 60px); background: #fff; }
+.graph-welcome { max-width: 1220px; margin: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(20px, 6vw, 92px); align-items: center; padding-block: clamp(28px, 7vw, 80px); }
+.welcome-eyebrow { display: flex; gap: 9px; align-items: center; color: #0F766E; font-size: .75rem; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; }
+.welcome-copy h1 { color: #0F2742; font-weight: 900; line-height: .99; letter-spacing: -.065em; font-size: clamp(2.8rem, 6.5vw, 6rem); margin-block: 17px; }
+.welcome-copy p,.welcome-about p { color: #475569; line-height: 1.65; max-width: 47ch; margin: 0; }
+.welcome-copy p { font-size: clamp(1rem, 1.7vw, 1.2rem); }
+.welcome-link { display: inline-flex; align-items: center; gap: 8px; margin-top: 24px; color: #1D4ED8; text-decoration: underline; text-underline-offset: 4px; font-weight: 750; }
+.welcome-preview { position: relative; aspect-ratio: 5 / 4; border: 1px solid #DCE6EF; border-radius: 8px; background-color: #F8FAFC; background-image: radial-gradient(#CBD5E1 1px, transparent 1px); background-size: 20px 20px; }
+.welcome-edge { position: absolute; height: 2px; transform-origin: left center; background: #8FB0C8; }
+.welcome-node { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; width: 11%; aspect-ratio: 1; border: 2px solid #0D9488; border-radius: 50%; background: #F0FDFA; color: #0F766E; box-shadow: 0 0 0 5px #D9F1EC; }
+.welcome-node svg { width: 45%; height: 45%; }
+.welcome-node-center { width: 16%; color: #fff; background: #0F2742; border-color: #2563EB; box-shadow: 0 0 0 7px #DBEAFE; }
+.welcome-about { scroll-margin-top: 104px; max-width: 1220px; margin: auto; padding: clamp(22px, 5vw, 52px); display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); align-items: center; gap: 24px; border: 1px solid #DCE6EF; border-radius: 8px; background: #F1F5F9; }
+.welcome-about h2 { margin: 0 0 10px; font-size: clamp(1.5rem, 3.5vw, 2.4rem); letter-spacing: -.035em; color: #0F2742; }
+.welcome-about-detail { display: grid; gap: 12px; }
+.welcome-about-detail span { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 8px; border: 1px solid #DCE6EF; background: #fff; color: #0F2742; font-weight: 700; }
+.welcome-about-detail svg { color: #0F766E; flex-shrink: 0; }
+@media (max-width: 720px) {
+  .graph-welcome,.welcome-about { grid-template-columns: 1fr; }
+  .welcome-preview { width: 100%; max-width: 490px; justify-self: center; }
+}
 .graph-caption { pointer-events: none; position: fixed; top: 96px; left: clamp(16px, 4vw, 60px); z-index: 2; }
 .graph-caption h1 { font-size: clamp(1.45rem, 3vw, 2.5rem); font-weight: 850; letter-spacing: -.055em; }
 .graph-caption p { font-size: .78rem; margin-top: 3px; }

@@ -1,5 +1,5 @@
-import { Activity, BarChart3, Building2, Network, RefreshCw } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Activity, BarChart3, Building2, ChevronDown, Network, RefreshCw, UsersRound } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Background, BaseEdge, Controls, Handle, Position, ReactFlow, useInternalNode, useNodesState, type Edge, type EdgeProps, type Node, type NodeProps } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, type Simulation, type SimulationLinkDatum, type SimulationNodeDatum } from 'd3-force';
@@ -189,6 +189,53 @@ function errorMessage(error: unknown) {
   return 'No se pudo obtener una respuesta de la API. Comprueba tu conexión e inténtalo de nuevo.';
 }
 
+const previewNodes = [
+  [51, 49], [26, 24], [75, 22], [83, 58], [63, 79], [23, 72], [12, 43],
+] as const;
+
+const previewLinks = [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 6], [5, 6], [2, 3], [3, 4]] as const;
+
+function Welcome({ children }: { children: ReactNode }) {
+  return <main className="welcome-page">
+    <section className="graph-welcome" aria-labelledby="welcome-title">
+      <div className="welcome-copy">
+        <span className="welcome-eyebrow"><Network size={17} aria-hidden="true" /> Operaciones comerciales</span>
+        <h1 id="welcome-title">Red de sedes</h1>
+        <p>Explora cómo se distribuyen la demanda de crédito, la capacidad y los recursos entre las sedes de un banco.</p>
+        {children}
+        <a className="welcome-link" href="#quienes-somos">Quiénes somos <ChevronDown size={17} aria-hidden="true" /></a>
+      </div>
+      <div className="welcome-preview" aria-hidden="true">
+        {previewLinks.map(([from, to]) => {
+          const [x, y] = previewNodes[from];
+          const [endX, endY] = previewNodes[to];
+          const width = endX - x;
+          const height = (endY - y) * .8;
+          return <i className="welcome-edge" key={`${from}-${to}`} style={{
+            left: `${x}%`, top: `${y}%`, width: `${Math.hypot(width, height)}%`,
+            transform: `rotate(${Math.atan2(height, width)}rad)`,
+          }} />;
+        })}
+        {previewNodes.map(([x, y], index) => <span
+          key={x}
+          className={`welcome-node ${index === 0 ? 'welcome-node-center' : ''}`}
+          style={{ left: `${x}%`, top: `${y}%` }}
+        >{index === 0 ? <Network /> : <Building2 />}</span>)}
+      </div>
+    </section>
+    <section className="welcome-about" id="quienes-somos" aria-labelledby="about-title">
+      <div>
+        <h2 id="about-title">Quiénes somos</h2>
+        <p>Somos DeepThinkers, el equipo detrás de Branch Load Balancer. Creamos BLB para ayudar a los gerentes comerciales a anticipar la demanda de crédito y planificar el personal por sede.</p>
+      </div>
+      <div className="welcome-about-detail">
+        <span><BarChart3 size={20} aria-hidden="true" /> Pronóstico de demanda</span>
+        <span><UsersRound size={20} aria-hidden="true" /> Planificación de personal</span>
+      </div>
+    </section>
+  </main>;
+}
+
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [pending, setPending] = useState(false);
@@ -263,7 +310,7 @@ export function App() {
       <div className="graph-brand"><span><Activity size={23} /></span><div><strong>BLB</strong><small>Branch Load Balancer</small></div></div>
       {session && <div className="graph-session"><button type="button" className="secondary" onClick={() => endSession()}>Cerrar sesión</button></div>}
     </header>
-    {!session && <main className="graph-welcome"><div><Network size={20} /> Operaciones comerciales</div><h1>Red de sedes</h1><p>Inicia sesión para consultar la red.</p>
+    {!session && <Welcome>
       <form className="login-form" onSubmit={submit} aria-busy={pending}>
         <label htmlFor="email">Correo</label><input id="email" name="email" type="email" autoComplete="username" required />
         <label htmlFor="password">Contraseña</label><input id="password" name="password" type="password" autoComplete="current-password" required />
@@ -271,7 +318,7 @@ export function App() {
       </form>
       {pending && <p role="status">Verificando credenciales…</p>}
       {loginError && <p className="request-error" role="alert">{loginError}</p>}
-    </main>}
+    </Welcome>}
     {session && !data && (loadError ? <main className="graph-loading graph-load-error"><p className="request-error" role="alert">{loadError}</p>
       <button type="button" className="primary" onClick={reload}>Reintentar</button></main>
       : <main className="graph-loading" role="status"><span className="graph-spinner" aria-hidden="true" /><span>Cargando la red de sedes…</span></main>)}

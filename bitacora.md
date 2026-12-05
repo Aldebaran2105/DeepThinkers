@@ -315,3 +315,38 @@ Git y bitácora revisados. Inspeccionar ZIP privado y asignar clientes a diez se
 ## SageMaker por sede · 2026-12-05
 Git y bitácora revisados. Cargar nueva corrida privada con mapa separado y agregar por sede solo después de la inferencia.
 - SageMaker Processing completó la corrida por sede en la cuenta de destino autorizada. Verificados 68.248 registros, diez sedes y 13.524 desembolsos estimados; el total coincide con la suma de los veinte lotes. Insumos y resultados en S3 privado.
+
+## Comandos de redeploy con JWT · 2026-12-05
+Git y bitácora revisados. Actualizar la guía EC2 con comandos para redeploy, comprobación de JWT y retiro del pool anterior.
+
+## Presentacion de SageMaker
+Git y bitacora revisados. Publicar solo agregados de la simulacion por sede y documentar endpoints.
+- Publicados y verificados sin credenciales por CloudFront el JSON y el CSV agregados. Las cinco rutas operativas conservan JWT.
+
+## Republicar frontend publico
+Git y bitacora revisados. Publicar el frontend local en CloudFront y comprobar el estado del stack y los agregados.
+- El destino cambio a Amplify Hosting. Build de Vite y ZIP verificados con los agregados publicos. La publicacion en Amplify requiere renovar la sesion AWS local.
+- Frontend y agregados publicados en Amplify Hosting en la cuenta autorizada. Validados el HTML, el JS, el CSS, el JSON y el CSV sin credenciales.
+
+## Despliegue automatico en Amplify
+Git y bitacora revisados. Automatizar publicacion de frontend en main mediante GitHub Actions y OIDC.
+
+## Contrato publico de SageMaker
+Git y bitacora revisados. Documentar las dos rutas publicas de agregados para consumo desde la API.
+
+## Guia exclusiva de consumo de SageMaker
+Git y bitacora revisados. Documentar el consumo directo de los agregados publicos y verificar las respuestas.
+
+## Portada BLB
+Git y bitacora revisados. Agregar una seccion Quienes somos y una red decorativa a la portada de la demo.
+
+## Publicar portada en Amplify
+Git y bitacora revisados. Publicar la portada actual y conservar los agregados de SageMaker.
+- Portada publicada mediante carga directa en Amplify. Verificados el JavaScript publico con la red y la seccion de equipo, el JSON y el CSV de SageMaker.
+
+## Integrar frontend remoto y publicar
+Git y bitacora revisados. Integrar main con la portada local y publicar en Amplify.
+- Integrado main ae144ea con la portada local. Resuelto el conflicto en App.tsx conservando el login remoto y la seccion de equipo. Publicacion directa en Amplify verificada con los agregados de SageMaker.
+
+## Reproduccion en README principal
+Git y bitacora revisados. Documentar el monolito de EC2, SageMaker y Amplify.
