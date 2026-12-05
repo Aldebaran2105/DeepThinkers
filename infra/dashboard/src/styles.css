@@ -1,5 +1,17 @@
 @import 'tailwindcss';
 
+.operations-panel { margin-block: 14px; padding: 16px; }
+.operations-panel h2, .operations-panel h3 { font-weight: 750; margin-block: 8px; }
+.operations-panel p { margin-block: 8px; }
+.operations-tabs, .operations-form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-block: 10px; }
+.operations-form label { display: grid; gap: 4px; }
+.operations-form input, .operations-panel select, .branch-search { border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; }
+.operations-form input { width: 140px; }
+.operations-panel ul { list-style: disc; padding-left: 24px; }
+.credit-bar { display: grid; grid-template-columns: minmax(6rem, 1fr) minmax(3rem, 2fr) minmax(2rem, auto); align-items: center; gap: 10px; margin-top: 7px; }
+.credit-bar-track { border-radius: 4px; background: #edf2f8; overflow: hidden; height: .65rem; }
+.credit-bar-track > span { display: block; height: 100%; background: #1954c9; }
+
 .feature-icon { display: inline-grid; place-items: center; width: 45px; height: 45px; border-radius: 12px; color: #124dc5; background: #e9f2ff; flex-shrink: 0; }
 .icon-btn { color: #364961; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 9px; }
 .icon-btn:hover { color: var(--blue); background: #edf4ff; }

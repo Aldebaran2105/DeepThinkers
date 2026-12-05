@@ -1,9 +1,10 @@
 import { Activity, BarChart3, Building2, ChevronDown, Network, RefreshCw, UsersRound } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Background, BaseEdge, Controls, Handle, Position, ReactFlow, useInternalNode, useNodesState, type Edge, type EdgeProps, type Node, type NodeProps } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, type Simulation, type SimulationLinkDatum, type SimulationNodeDatum } from 'd3-force';
-import { ApiError, loadNetwork, login, type NetworkData } from './api';
+import { ApiError, errorMessage, loadNetwork, login, type NetworkData } from './api';
+import type { Access } from './Operations';
 import { BranchDetails, NetworkSummary, branchState, count, isSimulatedBranch, isSynthetic, occupancyRate, type BranchView } from './NetworkViews';
 
 type BranchNode = Node<{ branch: BranchView }, 'branch'>;
@@ -48,10 +49,10 @@ const nodeTypes = { branch: BranchCircle };
 const edgeTypes = { radial: RadialEdge };
 
 function buildMap(data: NetworkData) {
-  const credits = new Map(data.graph.nodes.map(node => [node.id, node.data.credit_prediction]));
+  const graphData = new Map(data.graph.nodes.map(node => [node.id, node.data]));
   const branches = data.branches.map((branch): BranchView => ({ ...branch,
     reading: data.statuses.get(branch.id)?.status ?? null, statusFailed: data.statuses.get(branch.id)?.failed ?? false,
-    credit: credits.get(branch.id),
+    credit: graphData.get(branch.id)?.credit_prediction, operation: graphData.get(branch.id),
   }));
   const byId = new Map(branches.map(branch => [branch.id, branch]));
   const apiLayout = data.graph.nodes.some(node => node.position.x !== 0 || node.position.y !== 0);
@@ -59,7 +60,7 @@ function buildMap(data: NetworkData) {
   const nodes = data.graph.nodes.map((node, index): BranchNode => {
     const branch = byId.get(node.id) ?? { id: node.id, code: node.data.code, name: node.data.label, address: null,
       capacity: node.data.capacity, source: isSynthetic(node.data.source) || node.data.occupancy_synthetic ? 'simulated' : 'real',
-      reading: null, statusFailed: false, credit: node.data.credit_prediction };
+      reading: null, statusFailed: false, credit: node.data.credit_prediction, operation: node.data };
     const position = apiLayout ? node.position : data.graph.nodes.length <= positions.length ? positions[index]
       : { x: index % columns * 205, y: Math.floor(index / columns) * 195 };
     return { id: node.id, type: 'branch', position, data: { branch }, ariaLabel: `Sede ${branch.name}` };
@@ -78,7 +79,7 @@ function buildMap(data: NetworkData) {
     syntheticLinks: links.some(edge => edge.data.simulated || edge.data.synthetic) };
 }
 
-function NetworkMap({ data, reload }: { data: NetworkData; reload: () => void }) {
+function NetworkMap({ data, reload, access }: { data: NetworkData; reload: () => void; access: Access }) {
   const [map] = useState(() => buildMap(data));
   const [nodes, setNodes, onNodesChange] = useNodesState(map.nodes);
   const [summary, showSummary] = useState(false);
@@ -175,29 +176,14 @@ function NetworkMap({ data, reload }: { data: NetworkData; reload: () => void })
         setLeaving(false);
         if (!(summary && selected)) requestAnimationFrame(() => (selected ? previousNode.current : summaryButton.current)?.focus());
       }} onKeyDown={event => { if (event.key === 'Escape') setLeaving(true); }}>
-      {selected ? <BranchDetails branch={selected} fromSummary={summary} back={() => setLeaving(true)} />
-        : <NetworkSummary summary={data.summary} branches={map.branches} back={() => setLeaving(true)} open={openBranch} />}
+      {selected ? <BranchDetails branch={selected} fromSummary={summary} back={() => setLeaving(true)} access={access} />
+        : <NetworkSummary summary={data.summary} branches={map.branches} back={() => setLeaving(true)} open={openBranch} access={access} reload={reload} />}
     </div>}
   </>;
 }
 
 type Session = Awaited<ReturnType<typeof login>>;
 const expiredMessage = 'Tu sesión venció. Vuelve a iniciar sesión.';
-
-function errorMessage(error: unknown) {
-  if (error instanceof ApiError) {
-    if (error.status === 403) return 'No tienes permiso para esta operación.';
-    if (error.status === 429) return 'Demasiados intentos. Espera un momento y vuelve a intentar.';
-    return `No se pudo completar la solicitud (HTTP ${error.status}).`;
-  }
-  return 'No se pudo obtener una respuesta de la API. Comprueba tu conexión e inténtalo de nuevo.';
-}
-
-const previewNodes = [
-  [51, 49], [26, 24], [75, 22], [83, 58], [63, 79], [23, 72], [12, 43],
-] as const;
-
-const previewLinks = [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 6], [5, 6], [2, 3], [3, 4]] as const;
 
 function Welcome({ children }: { children: ReactNode }) {
   return <main className="welcome-page">
@@ -208,23 +194,6 @@ function Welcome({ children }: { children: ReactNode }) {
         <p>Explora cómo se distribuyen la demanda de crédito, la capacidad y los recursos entre las sedes de un banco.</p>
         {children}
         <a className="welcome-link" href="#quienes-somos">Quiénes somos <ChevronDown size={17} aria-hidden="true" /></a>
-      </div>
-      <div className="welcome-preview" aria-hidden="true">
-        {previewLinks.map(([from, to]) => {
-          const [x, y] = previewNodes[from];
-          const [endX, endY] = previewNodes[to];
-          const width = endX - x;
-          const height = (endY - y) * .8;
-          return <i className="welcome-edge" key={`${from}-${to}`} style={{
-            left: `${x}%`, top: `${y}%`, width: `${Math.hypot(width, height)}%`,
-            transform: `rotate(${Math.atan2(height, width)}rad)`,
-          }} />;
-        })}
-        {previewNodes.map(([x, y], index) => <span
-          key={x}
-          className={`welcome-node ${index === 0 ? 'welcome-node-center' : ''}`}
-          style={{ left: `${x}%`, top: `${y}%` }}
-        >{index === 0 ? <Network /> : <Building2 />}</span>)}
       </div>
     </section>
     <section className="welcome-about" id="quienes-somos" aria-labelledby="about-title">
@@ -250,18 +219,19 @@ export function App() {
   const loginRequest = useRef<AbortController | null>(null);
   useEffect(() => () => { loginRequest.current?.abort(); }, []);
 
-  function endSession(message = '') {
+  const endSession = useCallback((message = '') => {
     setSession(null);
     setData(null);
     setLoadError('');
     setLoginError(message);
-  }
+  }, []);
+  const expire = useCallback(() => endSession(expiredMessage), [endSession]);
 
   useEffect(() => {
     if (!session) return;
-    const timer = window.setTimeout(() => endSession(expiredMessage), Math.max(0, session.expiresAt - Date.now()));
+    const timer = window.setTimeout(expire, Math.max(0, session.expiresAt - Date.now()));
     return () => window.clearTimeout(timer);
-  }, [session]);
+  }, [session, expire]);
 
   useEffect(() => {
     if (!session) return;
@@ -271,11 +241,11 @@ export function App() {
     }).catch(error => {
       if (controller.signal.aborted) return;
       controller.abort();
-      if (error instanceof ApiError && error.status === 401) endSession(expiredMessage);
+      if (error instanceof ApiError && error.status === 401) expire();
       else setLoadError(errorMessage(error));
     });
     return () => controller.abort();
-  }, [session, attempt]);
+  }, [session, attempt, expire]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -309,7 +279,7 @@ export function App() {
   return <div className="graph-app" onKeyDown={event => {
     if (event.key === 'Enter' && event.target instanceof HTMLElement && event.target.classList.contains('react-flow__node')) event.target.click();
   }}>
-    {session && data && <NetworkMap data={data} reload={reload} />}
+    {session && data && <NetworkMap data={data} reload={reload} access={{ token: session.token, expire }} />}
     <header className="graph-header">
       <div className="graph-brand"><span><Activity size={23} /></span><div><strong>BLB</strong><small>Branch Load Balancer</small></div></div>
       {session && <div className="graph-session"><button type="button" className="secondary" onClick={() => endSession()}>Cerrar sesión</button></div>}

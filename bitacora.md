@@ -1,5 +1,9 @@
 # Bitácora DeepThinkers
 
+## Dashboard BLB sin datos ficticios en el frontend · 2026-12-05
+Solicitud autorizada: ampliar operaciones del frontend exclusivamente contra la API desplegada, retirar el catálogo y cálculos demo locales, validar y publicar en `main`. Inicio en `c55021b`; se conserva `api-MVP/NUL` fuera de Git.
+Resultado: tablero por sede con barras de aforo/atención y series por periodo, buscador, ranking SageMaker, estado de sincronización, recomendaciones y simulación comercial desde API. Se retiró `demo.ts`; la procedencia simulada del backend sigue etiquetada. Build y smoke de navegador con respuestas controladas pasaron (navegación, sobreaforo, series y simulación); ocho rutas verificadas en OpenAPI público y preflight comercial 200. No fue necesario cambiar el backend.
+
 ## Integración final SageMaker Processing y EC2 BLB · 2026-12-05
 - Ingesta delegada: integrador HTTPX, servicio/rutas de resultados, Alembic 0003, configuración y tests. Confirmados JSON/CSV oficiales y totales; la correspondencia de sedes se resolverá exclusivamente con el catálogo verificado, sin semillas supuestas. No se tocará el runtime ni se desplegará desde esta tarea.
 - Ingesta local terminada: validación JSON/CSV, reintentos, TTL y último snapshot válido, deduplicación y lecturas sin HTTP. `0003_sagemaker_results` pasó upgrade/downgrade en PostgreSQL 17 efímero; ingesta real verificada (68.248/13.524, octubre 2025, asignación simulada, 10 sedes). Nueve tests propios y Ruff pasan. El DB efímero se detuvo y eliminó. No hubo despliegue ni push desde esta tarea.

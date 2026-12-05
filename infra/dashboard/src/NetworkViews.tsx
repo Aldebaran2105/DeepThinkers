@@ -1,10 +1,13 @@
 import { ArrowLeft, BarChart3, Building2, Gauge, UsersRound } from 'lucide-react';
-import type { ReactNode } from 'react';
-import type { Branch, BranchStatus, NetworkData, Summary } from './api';
+import { useState, type ReactNode } from 'react';
+import type { Branch, BranchOperation, BranchStatus, NetworkData, Summary } from './api';
+import { BranchHistory, Operations, type Access } from './Operations';
+import { BranchDashboard } from './BranchDashboard';
 
 export type BranchView = Branch & {
   reading: BranchStatus | null; statusFailed: boolean;
   credit?: NetworkData['graph']['nodes'][number]['data']['credit_prediction'];
+  operation?: BranchOperation;
 };
 const format = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 1 });
 export const count = (value: number | null | undefined) => value == null ? '—' : format.format(value);
@@ -59,9 +62,8 @@ export function ViewSidebar({ back, label = 'Volver al mapa' }: { back: () => vo
   return <aside className="detail-sidebar" aria-label="Navegación"><p>Operación de red</p><button type="button" className="secondary" onClick={back}><ArrowLeft size={17} /> {label}</button></aside>;
 }
 
-export function BranchDetails({ branch, back, fromSummary }: { branch: BranchView; back: () => void; fromSummary: boolean }) {
+export function BranchDetails({ branch, back, fromSummary, access }: { branch: BranchView; back: () => void; fromSummary: boolean; access: Access }) {
   const { reading } = branch;
-  const rate = occupancyRate(branch);
   const simulated = isSimulatedBranch(branch);
   const source = simulated ? 'Datos simulados' : reading?.source === 'unavailable' ? undefined : provenance(reading?.source);
   return <><ViewSidebar back={back} label={fromSummary ? 'Volver al resumen' : undefined} /><main className="branch-details">
@@ -70,32 +72,28 @@ export function BranchDetails({ branch, back, fromSummary }: { branch: BranchVie
       {reading?.updated_at && <p>Estado actualizado: {at(reading.updated_at)}</p>}
       {branch.statusFailed && <p role="alert">No se pudo consultar el estado de esta sede. Usa Actualizar en el mapa para reintentar.</p>}
     </header>
-    <Metrics items={[
-      { icon: Gauge, label: 'Ocupación física', value: rate == null ? '—' : `${count(rate)}%`, detail: branchState(branch).label },
-      { icon: Building2, label: 'Personas en sede', value: `${count(reading?.physical_occupancy)} / ${count(branch.capacity)}`, detail: 'Personas / capacidad' },
-      { icon: BarChart3, label: 'En espera', value: count(reading?.waiting_customers), detail: `Tickets virtuales: ${count(reading?.virtual_tickets)}` },
-      { icon: UsersRound, label: 'Personal presente', value: count(reading?.staff_present), detail: `Clientes en servicio: ${count(reading?.customers_in_service)}` },
-    ]} />
-    <div className="overview-grid">
-      <Card title="Oportunidad crediticia" subtitle={branch.credit ? `Proyección histórica ${branch.credit.prediction_month} · asignación simulada` : undefined}>
-        <p className="panel-message">{branch.credit
-          ? `${count(branch.credit.total_estimado)} desembolsos estimados de ${count(branch.credit.clientes_asignados)} clientes evaluados. No equivale a visitas.`
-          : 'No hay una proyección validada disponible.'}</p>
-      </Card>
-      <Card title="Aforo de la sede" subtitle="Consulta de solo lectura"><BranchTable branches={[branch]} /></Card>
-    </div>
+    <BranchDashboard branch={branch} />
+    <BranchHistory branchId={branch.id} access={access} />
   </main></>;
 }
 
-export function NetworkSummary({ summary, branches, back, open }: {
+export function NetworkSummary({ summary, branches, back, open, access, reload }: {
   summary: NetworkData['summary']; branches: BranchView[]; back: () => void; open: (branch: BranchView, trigger: HTMLElement) => void;
+  access: Access; reload: () => void;
 }) {
+  const [search, setSearch] = useState('');
+  const normal = (value: string) => value.toLocaleLowerCase('es-PE').normalize('NFD').replace(/\p{Diacritic}/gu, '');
+  const filtered = branches.filter(branch => normal(`${branch.name} ${branch.code}`).includes(normal(search.trim())));
   function metric(key: keyof Summary['metrics'], suffix = '') {
     const entry = summary.metrics[key];
     if (!entry.available || entry.value == null) return { value: '—', detail: 'Sin datos' };
     return { value: `${count(entry.value)}${suffix}`, detail: provenance(entry.provenance.source) };
   }
   const credit = summary.credit_opportunity;
+  const names = new Map(branches.map(branch => [branch.id, branch.name]));
+  const ranked = (credit?.branches ?? []).filter(row => Number.isFinite(row.total_estimado) && row.total_estimado >= 0)
+    .slice().sort((a, b) => b.total_estimado - a.total_estimado).slice(0, 5);
+  const creditScale = Math.max(1, ...ranked.map(row => row.total_estimado));
   return <><ViewSidebar back={back} /><main className="branch-details">
     <header className="detail-title"><p className="executive-label">Vista ejecutiva</p><h1 tabIndex={-1}>Resumen de la red</h1>
       <p>{count(summary.total_branches)} sedes · {count(summary.simulated_branch_count)} simuladas · {at(summary.time)}</p>
@@ -114,7 +112,23 @@ export function NetworkSummary({ summary, branches, back, open }: {
         { icon: Gauge, label: 'Tasa esperada', value: credit.expected_disbursement_rate == null ? '—' : `${count(credit.expected_disbursement_rate * 100)}%` },
       ]} />
       <p className="panel-message">Modelo: {credit.model_version} · Corte: {credit.as_of?.slice(0, 10)} · Sincronización: {credit.status ?? '—'}</p>
+      {ranked.length > 0 && <figure className="operations-panel">
+        <figcaption>Hasta cinco sedes con mayor número de desembolsos estimados</figcaption>
+        <ol>{ranked.map(row => <li className="credit-bar" key={row.id_sede}>
+          <span>{names.get(row.branch_id ?? '') ?? row.id_sede}</span>
+          <span className="credit-bar-track" aria-hidden="true"><span style={{ width: `${100 * row.total_estimado / creditScale}%` }} /></span>
+          <strong>{count(row.total_estimado)}</strong>
+        </li>)}</ol>
+      </figure>}
     </Card>}
-    <Card title="Sedes" subtitle="El aforo físico y los tickets son medidas distintas."><BranchTable branches={branches} open={open} /></Card>
+    <Card title="Sedes" subtitle="El aforo físico y los tickets son medidas distintas.">
+      <div className="operations-panel"><label>Buscar sede <input className="branch-search" type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Nombre o código" /></label>
+        <p>{filtered.length} de {branches.length} sedes</p></div>
+      {filtered.length > 0 ? <BranchTable branches={filtered} open={open} /> : <p className="panel-message">No hay sedes que coincidan con la búsqueda.</p>}
+    </Card>
+    <Operations access={access} branches={branches} onRefresh={reload} onBranch={(id, trigger) => {
+      const branch = branches.find(item => item.id === id);
+      if (branch) open(branch, trigger);
+    }} />
   </main></>;
 }
