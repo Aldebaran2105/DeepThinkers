@@ -11,15 +11,14 @@ El panel permite al gerente consultar demanda estimada de crédito, comparar el 
 | Panel | Vite, React, TypeScript y Tailwind en un bucket privado de S3. CloudFront sirve HTTPS mediante Origin Access Control. |
 | Identidad | Cognito con usuarios administrados, MFA TOTP y OAuth con PKCE. API Gateway valida el JWT. Lambda usa el atributo inmutable `custom:tenant_id` como organización y asume un rol de DynamoDB limitado a su partición. Una organización puede operar varias sedes. |
 | Personal | Lambda resuelve el problema de asignación con el algoritmo húngaro, cupos por sede y costos explícitos. DynamoDB guarda la última ocupación y el historial de propuestas con recuperación a un punto en el tiempo. |
-| Ticketería | La simulación publica una observación en EventBridge. Step Functions ejecuta Lambda para aplicar observaciones en orden, con reintentos y cola de fallos. Secrets Manager guarda el modo operativo. |
-| ML | S3 privado y versionado para insumos y artefactos. ECR privado para la imagen. SageMaker Training, Automatic Model Tuning y Batch Transform para inferencia por lotes. Selección por MAE de conteos con cortes temporales. |
-| Distribución | Model Monitor para cuentas habilitadas. SageMaker Processing compara toda la cohorte contra la referencia histórica como alternativa para cuentas nuevas. |
+| ML | S3 privado y versionado para insumos y artefactos. ECR privado para la imagen. SageMaker Processing ejecuta EBM + RFF con mediana acotada sobre la cartera completa. Selección por MAE de conteos. |
+| Distribución | SageMaker Processing compara la cohorte completa contra la referencia histórica y guarda un reporte agregado por corrida. |
 | Historial de variables | Feature Store offline en S3 e Iceberg, catálogo Glue y Athena para consultas point in time. |
 | Despliegue | Una EC2 existente ejecuta AWS CLI, Node.js, Python y Serverless Framework desde Session Manager. Toda la infraestructura declarativa está en `Serverless.yml`. |
 
 ## Desplegar desde la EC2
 
-Sigue la [guía de despliegue por Session Manager](README_EC2.md) para abrir la terminal en el navegador, transferir esta revisión del código, publicar la demo y preparar SageMaker.
+Sigue la [guía de despliegue por Session Manager](README_EC2.md) para abrir la terminal en el navegador, clonar el repo, publicar el sitio y preparar SageMaker.
 
 ## Probar el panel en local
 
@@ -30,10 +29,10 @@ npm --prefix infra/dashboard ci
 npm --prefix infra/dashboard run dev
 ```
 
-Abre la URL que imprime Vite. **Entrar** abre la demo. El aforo simulado y la propuesta de personal se mantienen en memoria durante la sesión.
+Abre la URL que imprime Vite. **Entrar** muestra una animaci?n breve de carga antes de abrir el mapa. Selecciona una sede para consultar su demanda, aforo y vacantes. Al arrastrarla, las conexiones atraen a sus vecinos y la colisi?n separa las sedes cercanas. **Editar grafo** permite agregar, renombrar y quitar sedes, as? como conectar nodos y quitar conexiones. Los cambios son sint?ticos y se reinician al salir del mapa o recargar. [React Flow](https://reactflow.dev/learn) ? [D3 Force](https://d3js.org/d3-force/simulation)
 
 <details>
-<summary>Ilustración de la portada</summary>
+<summary>Ilustración de la portada anterior</summary>
 
 El [recurso WebP](infra/dashboard/src/branch-hero.webp) se generó con ImageGen. Este fue el prompt.
 
@@ -57,37 +56,17 @@ aws cognito-idp admin-create-user --user-pool-id "$DT_POOL" \
   --query 'User.UserStatus' --output text
 ```
 
-En el panel crea dos sedes, simula una lectura de aforo y calcula una asignación. Para comprobar aislamiento, crea un segundo usuario con otro tenant e inicia sesión en una ventana privada. Las sedes, propuestas y resumen del primer tenant deben quedar fuera de su vista.
+En el panel crea dos sedes, registra el aforo manualmente y calcula una asignación. Para comprobar aislamiento, crea un segundo usuario con otro tenant e inicia sesión en una ventana privada. Las sedes, propuestas y resumen del primer tenant deben quedar fuera de su vista.
 
 ## Modelo, cartera y monitoreo
 
-Al recibir el ZIP, calcula el SHA-256 y consérvalo en `s3://<DataBucket>/intake/<tenant>/<sha256>/original.zip`. Mantén el acceso de esta ruta limitado al operador que revisa el artefacto. Inspecciona contenido y dependencias antes de extraer o cargar serializaciones. Usa `ml/<tenant>/development/` para el histórico homologado, `ml/<tenant>/cohorts/` para la cartera sin identificadores y `ml/<tenant>/artifacts/` para los modelos generados por SageMaker. Conserva una referencia a las versiones y al digest de la imagen de cada corrida.
+BLB usa **EBM + RFF con mediana acotada**, seleccionado por MAE de conteos. Carga los cuatro CSV del reto y el diccionario Excel en el bucket privado que CloudFormation publica como `DataBucket`, bajo `ml/<MlTenant>/input/<dataset>/`. [Carga y corrida del modelo desde EC2](infra/ml/README.md)
 
-Sigue el [procedimiento de ML](infra/ml/README.md) para construir y subir la imagen, preparar la referencia histórica, lanzar entrenamiento o tuning, registrar el modelo candidato y puntuar la cartera. La interfaz de SageMaker usa un artefacto `model.tar.gz` con el modelo y su esquema, según el contrato de la imagen. El ZIP existente queda en recepción hasta confirmar su formato, dependencias y cómo reproduce los resultados congelados. Los identificadores, lotes, fechas y orden quedan fuera de las variables del modelo. El histórico temporal y los cortes de bloque se usan para construir el conjunto de desarrollo y medir el MAE de los conteos.
-
-El monitor compara las variables de la cohorte completa de 68 000 clientes con las de la referencia histórica. Comprueba el número exacto con el manifiesto de la cartera. Para cuentas habilitadas, el procedimiento configura el monitor nativo después de crear la línea base. Las cuentas nuevas pueden generar el informe de deriva bajo demanda con SageMaker Processing después de cada cartera. [Disponibilidad de SageMaker Model Monitor](https://docs.aws.amazon.com/sagemaker/latest/dg/model-monitor-availability-change.html)
-
-Si la cuenta admite Model Monitor, deja el monitor diario bajo control del stack después de crear el baseline y ejecutar Batch Transform con captura. Pasa los mismos cuatro parámetros y el mismo `--frontend` en los despliegues posteriores de ese entorno. La alternativa del procedimiento de ML administra el monitor directamente por API. Escoge una sola vía para la misma captura.
-
-```bash
-python3.12 infra/aws/deploy.py deploy --region "$AWS_REGION" --stage "$DT_STAGE" --account "$DT_ACCOUNT" --ml-tenant "$DT_TENANT" --frontend demo \
-  --monitor-analyzer "$ANALYZER" --monitor-tenant "$DT_TENANT" \
-  --monitor-baseline demand-v1 --monitor-model demand-v1
-```
-
-El resultado individual permanece en S3. El rol de SageMaker del stack se limita al prefijo de `--ml-tenant`. Configura un entorno ML separado para otra organización. Para mostrar un conteo esperado en el panel, revisa las métricas y la deriva, crea fuera del repositorio un JSON aprobado con `cohort_size`, `expected_count`, `as_of` en UTC y `model_version`, y publica con un rol que tenga `dynamodb:PutItem` limitado a la clave de ese tenant. El nombre de tabla sale en `OperationsTable`.
-
-```bash
-python3.12 -m pip install --user 'boto3>=1.39,<2'
-export DT_OPERATIONS_TABLE=REEMPLAZAR
-export DT_APPROVED_SUMMARY=/ruta/privada/resumen.json
-python3.12 infra/aws/publish_portfolio.py --table "$DT_OPERATIONS_TABLE" --tenant "$DT_TENANT" \
-  --region "$AWS_REGION" "$DT_APPROVED_SUMMARY"
-```
+SageMaker Processing ajusta el modelo con el histórico y ejecuta la inferencia sobre toda la cartera en un mismo trabajo. La corrección RFF usa la distribución de la cartera completa. Cada corrida conserva su modelo y resultados en un prefijo nuevo. El informe de deriva usa los mismos insumos y el panel autenticado recibe el resumen agregado tras revisión. Feature Store queda disponible para consultas históricas.
 
 ## Consultas históricas
 
-La plantilla crea un grupo de ejemplo con `balance`, `utilization` y `obligations`. Antes de cargar datos bancarios, revisa el diccionario del ZIP, aprueba las variables y versiona el grupo si cambia el esquema. Usa un pseudónimo de cliente estable dentro del tenant. El CSV de ingestión requiere el encabezado `entity,eventtime,availableat,balance,utilization,obligations`. `eventtime` representa el momento del hecho y `availableat` el momento en que el banco pudo usar la información.
+La plantilla crea un grupo de ejemplo con `balance`, `utilization` y `obligations`. Antes de cargar datos bancarios, revisa el diccionario del reto, aprueba las variables y versiona el grupo si cambia el esquema. Usa un pseudónimo de cliente estable dentro del tenant. El CSV de ingestión requiere el encabezado `entity,eventtime,availableat,balance,utilization,obligations`. `eventtime` representa el momento del hecho y `availableat` el momento en que el banco pudo usar la información.
 
 ```bash
 python3.12 infra/features/feature_store.py --region "$AWS_REGION" --stage "$DT_STAGE" --tenant "$DT_TENANT" \
@@ -98,17 +77,10 @@ python3.12 infra/features/feature_store.py --region "$AWS_REGION" --stage "$DT_S
 
 Busca el ID devuelto en **Athena → Recent queries**. El modo `serving` también exige que el registro haya llegado a Feature Store antes del corte. Para una reconstrucción histórica cargada posteriormente, `--mode backfill` usa la disponibilidad documentada en origen. El resultado queda en S3 con vencimiento para archivos de consulta. Une las observaciones a sus respectivos cortes y etiquetas históricas aprobadas en el proceso de preparación de ML. Los gerentes acceden al panel y el acceso a Athena y S3 se reserva al rol de datos. Para tenants de bancos independientes, usa stacks o cuentas dedicadas para aislar también los roles de analítica y entrenamiento. [Consultas históricas con Feature Store](https://docs.aws.amazon.com/sagemaker/latest/dg/feature-store-create-a-dataset.html)
 
-## Pasar de simulación a la ticketería real
-
-1. Obtén del proveedor el contrato de consulta o webhook, autenticación, permisos y ejemplos de cambios de aforo. Prueba el adaptador en el entorno de desarrollo.
-2. Crea en **Secrets Manager → Store a new secret** un secreto separado para las credenciales del proveedor y limita su lectura al rol del adaptador. Usa el valor de `TicketingEventBusName` como destino y autoriza solo `events:PutEvents` en ese bus, limitado al origen y tipo de detalle especificados.
-3. Emite `deepthinkers.ticketing.external` con tipo `OccupancyObserved` y un detalle que incluya `tenant_id`, `branch_id`, `occupancy`, `observed_at` y `event_id`. Haz que el mapeo de sedes a organizaciones se resuelva desde una configuración administrada, usando un ID estable por observación.
-4. Edita el secreto `TicketingConfigSecretArn` y guarda `{"mode":"external"}` cuando el conector esté listo. Valida una sede con aforo real. Revisa las ejecuciones fallidas en Step Functions y `TicketingFailureQueueUrl` para los fallos de entrega que agoten reintentos.
-
 ## Disponibilidad y costos
 
-- S3 estándar y DynamoDB son regionales y redundantes entre zonas. El stack conserva los buckets con datos y la tabla operativa al eliminar el despliegue. Para un requisito de recuperación entre regiones define primero RPO y RTO y luego configura replicación, copia de secretos y pruebas de restauración. Define una política de vencimiento para los datos bancarios y su historial de versiones.
+- S3 estándar y DynamoDB son regionales y redundantes entre zonas. El stack conserva los buckets con datos y la tabla operativa al eliminar el despliegue. Para un requisito de recuperación entre regiones define primero RPO y RTO y luego configura replicación y pruebas de restauración. Define una política de vencimiento para los datos bancarios y su historial de versiones.
 - El cómputo de ML se ejecuta por trabajo y termina al acabar. Feature Store usa solo el almacén offline. DynamoDB opera bajo demanda y Athena limita el escaneo por consulta. Revisa cuotas de instancias de SageMaker, presupuestos y alertas en la cuenta de destino antes de correr la cohorte completa. Tras publicar, la EC2 solo es necesaria para nuevos despliegues u operaciones.
-- La asignación aplica costos de traslado y cupos operativos facilitados por el gerente. La propuesta requiere confirmación operativa antes de mover personal. El aforo depende de la última observación y el panel muestra cuándo llegó.
+- La asignación aplica costos de traslado y cupos operativos facilitados por el gerente. La propuesta requiere confirmación operativa antes de mover personal. El aforo depende de la última observación y el panel muestra cuándo se registró.
 
 El [despliegue anterior de investigación en EC2](DEPLOY_EC2.md) y los resultados históricos quedan disponibles en sus rutas originales.

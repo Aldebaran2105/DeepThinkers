@@ -1,0 +1,12 @@
+FROM python:3.12-slim
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2
+WORKDIR /opt/program
+COPY infra/ml/requirements-frozen.txt .
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libgomp1 libstdc++6 \
+    && rm -rf /var/lib/apt/lists/*
+RUN pip install --no-cache-dir -r requirements-frozen.txt
+COPY src/tadq ./tadq
+COPY configs ./configs
+COPY infra/ml/frozen_runtime.py .
+ENTRYPOINT ["python", "/opt/program/frozen_runtime.py"]

@@ -1,61 +1,9 @@
-import {
-  Activity, ArrowDownRight, ArrowUpRight, BarChart3, Building2, CalendarDays,
-  ChevronDown, CircleHelp, Clapperboard, Gauge, LayoutDashboard, LogOut, Menu, Network,
-  Sparkles, UsersRound, X,
-} from 'lucide-react';
+import { Activity, ArrowLeft, BarChart3, Building2, CalendarDays, ChevronDown, ClipboardPen, Gauge, Network, Pencil, Plus, Trash2, UsersRound, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import {
-  assignStaff, branchStatus, count, demandSeries, initialBranches, occupancyRate, organizations, workers,
-  type Assignment, type Branch, type OrganizationId, type Period,
-} from './demo';
-
-const sections = [
-  { id: 'inicio', label: 'Resumen', icon: LayoutDashboard },
-  { id: 'demanda', label: 'Demanda de crédito', icon: BarChart3 },
-  { id: 'sedes', label: 'Sedes y aforo', icon: Building2 },
-  { id: 'personal', label: 'Asignación de personal', icon: Network },
-] as const;
-
-type Section = typeof sections[number]['id'];
-
-function Brand() {
-  return <span className="brand"><span className="brand-icon" aria-hidden="true"><Activity size={23} strokeWidth={2.4} /></span>BLB<span className="brand-period">.</span></span>;
-}
-
-function DemoLabel() {
-  return <span className="demo-label"><span aria-hidden="true" /> Modo demostración</span>;
-}
-
-function Landing({ enter }: { enter: () => void }) {
-  return <div className="landing">
-    <header className="landing-header page-width">
-      <Brand />
-      <DemoLabel />
-    </header>
-    <main className="page-width landing-main">
-      <section className="cover" aria-labelledby="welcome">
-        <div className="cover-photo" aria-hidden="true" />
-        <div className="cover-content">
-          <p className="eyebrow light"><Activity size={15} /> Operaciones comerciales</p>
-          <h1 id="welcome">Inteligencia para<br className="desktop-break" /> tu red de <em>sedes.</em></h1>
-          <p className="cover-text">Anticipa la demanda de crédito, revisa el aforo y planifica la distribución del personal desde un solo panel.</p>
-          <button type="button" className="enter" onClick={enter}>Entrar</button>
-        </div>
-      </section>
-      <section className="landing-modules" aria-label="Módulos del panel">
-        {[
-          { icon: BarChart3, name: 'Demanda de crédito', description: 'Proyecciones de demanda para planificar la atención.' },
-          { icon: Building2, name: 'Sedes y aforo', description: 'Capacidad y ocupación de cada sede de la organización.' },
-          { icon: UsersRound, name: 'Asignación de personal', description: 'Propuestas de cobertura según vacantes y tiempos de traslado.' },
-        ].map(({ icon: Icon, name, description }) => <article className="feature" key={name}>
-          <span className="feature-icon"><Icon size={22} /></span>
-          <div><h2>{name}</h2><p>{description}</p></div>
-        </article>)}
-      </section>
-    </main>
-    <footer className="page-width landing-footer"><span>BLB · Data League 2026</span><span>Esta demo usa datos sintéticos.</span></footer>
-  </div>;
-}
+import { Background, BaseEdge, Controls, Handle, Position, ReactFlow, addEdge, useEdgesState, useInternalNode, useNodesState, type Edge, type EdgeProps, type Node, type NodeProps, type OnConnect } from '@xyflow/react';
+import '@xyflow/react/dist/style.css';
+import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, type Simulation, type SimulationLinkDatum, type SimulationNodeDatum } from 'd3-force';
+import { branchStatus, count, demandSeries, initialBranches, occupancyRate, type Branch, type Period } from './demo';
 
 function Card({ title, subtitle, action, children, extra = '' }: {
   title: string; subtitle?: string; action?: ReactNode; children: ReactNode; extra?: string;
@@ -69,10 +17,11 @@ function Card({ title, subtitle, action, children, extra = '' }: {
   </section>;
 }
 
-function DemandChart({ organization, period, setPeriod }: {
-  organization: OrganizationId; period: Period; setPeriod: (period: Period) => void;
+function DemandChart({ period, setPeriod, share }: {
+  period: Period; share: number; setPeriod: (period: Period) => void;
 }) {
-  const series = demandSeries(organization, period);
+  const series = demandSeries(period).map(point => ({ ...point, expected: Math.round(point.expected * share), previous: Math.round(point.previous * share) }));
+  const chartMax = Math.max(100, Math.ceil(2400 * share / 100) * 100);
   const [selection, select] = useState<string | null>(null);
   const selected = series.find(point => point.label === selection);
   return <Card title="Demanda de crédito" subtitle="Solicitudes estimadas por semana" action={
@@ -83,15 +32,15 @@ function DemandChart({ organization, period, setPeriod }: {
   }>
     <div className="legend"><span><i className="legend-current" /> Estimada</span><span><i className="legend-previous" /> Referencia</span></div>
     <div className="chart" aria-label="Comparación de demanda semanal">
-      <div className="chart-axis" aria-hidden="true">{[2400, 1800, 1200, 600, 0].map(value => <span key={value}>{count(value)}</span>)}</div>
+      <div className="chart-axis" aria-hidden="true">{[chartMax, chartMax * .75, chartMax * .5, chartMax * .25, 0].map(value => <span key={value}>{count(value)}</span>)}</div>
       <div className="chart-body">
         <div className="chart-guides" aria-hidden="true"><span /><span /><span /><span /><span /></div>
         <div className="chart-columns">
           {series.map(point => <button type="button" className={`chart-column ${selection === point.label ? 'column-active' : ''}`} key={point.label}
             aria-label={`${point.label}: ${count(point.expected)} estimadas y ${count(point.previous)} de referencia`} aria-pressed={selection === point.label}
             onClick={() => select(selection === point.label ? null : point.label)}>
-            <span className="bar bar-previous" style={{ height: `${point.previous / 24}%` }} />
-            <span className="bar bar-current" style={{ height: `${point.expected / 24}%` }} />
+            <span className="bar bar-previous" style={{ height: `${point.previous / chartMax * 100}%` }} />
+            <span className="bar bar-current" style={{ height: `${point.expected / chartMax * 100}%` }} />
             <span className="chart-date" aria-hidden="true">{point.label}</span>
           </button>)}
         </div>
@@ -105,7 +54,7 @@ function DemandChart({ organization, period, setPeriod }: {
 
 function BranchTable({ branches, edit }: { branches: Branch[]; edit?: (branch: Branch) => void }) {
   return <div className="table-scroll" tabIndex={0} role="region" aria-label="Tabla de sedes">
-    <table><thead><tr><th>Sede</th><th>Ocupación</th><th>Estado</th>{edit && <th>Simulación</th>}</tr></thead>
+    <table><thead><tr><th>Sede</th><th>Ocupación</th><th>Estado</th>{edit && <th>Registro manual</th>}</tr></thead>
       <tbody>{branches.map(branch => {
         const rate = occupancyRate(branch);
         const status = branchStatus(branch);
@@ -113,7 +62,7 @@ function BranchTable({ branches, edit }: { branches: Branch[]; edit?: (branch: B
           <td><div className="branch-id"><span className="branch-icon"><Building2 size={17} /></span><span><strong>{branch.name}</strong><small>{branch.district}</small></span></div></td>
           <td><div className="occupation"><strong>{count(rate)}%</strong><progress className={status.type} aria-label={`Capacidad ocupada en ${branch.name}`} value={Math.min(rate, 100)} max={100} /><small>{branch.occupancy} / {branch.capacity}</small></div></td>
           <td><span className={`status ${status.type}`}>{status.label}</span></td>
-          {edit && <td><button type="button" className="text-btn" aria-label={`Simular aforo en ${branch.name}`} onClick={() => edit(branch)}>Simular</button></td>}
+          {edit && <td><button type="button" className="text-btn" aria-label={`Actualizar aforo en ${branch.name}`} onClick={() => edit(branch)}>Actualizar</button></td>}
         </tr>;
       })}</tbody>
     </table>
@@ -132,139 +81,257 @@ function OccupancyDialog({ branch, save, close }: { branch: Branch; save: (occup
     save(value);
   }
   return <dialog ref={dialog} onClose={close} className="occupancy-dialog" aria-labelledby="occupancy-title">
-    <div className="modal-heading"><span className="feature-icon"><Clapperboard size={21} /></span><button className="icon-btn" type="button" onClick={() => dialog.current?.close()} aria-label="Cerrar"><X size={22} /></button></div>
-    <h2 id="occupancy-title">Simular aforo</h2>
+    <div className="modal-heading"><span className="feature-icon"><ClipboardPen size={21} /></span><button className="icon-btn" type="button" onClick={() => dialog.current?.close()} aria-label="Cerrar"><X size={22} /></button></div>
+    <h2 id="occupancy-title">Actualizar aforo</h2>
     <p>{branch.name} admite hasta {branch.capacity} personas.</p>
     <form onSubmit={submit}>
       <label htmlFor="people">Personas en la sede</label>
       <input id="people" name="occupancy" type="number" defaultValue={branch.occupancy} min={0} max={100000} step={1} required autoFocus />
-      <div className="modal-actions"><button className="secondary" type="button" onClick={() => dialog.current?.close()}>Cancelar</button><button className="primary" type="submit">Aplicar simulación</button></div>
+      <div className="modal-actions"><button className="secondary" type="button" onClick={() => dialog.current?.close()}>Cancelar</button><button className="primary" type="submit">Guardar aforo</button></div>
     </form>
   </dialog>;
 }
 
-function AssignmentPanel({ branches }: { branches: Branch[] }) {
-  const [selected, setSelected] = useState(workers.map(worker => worker.id));
-  const [result, setResult] = useState<Assignment[] | null>(null);
-  const vacancies = branches.reduce((total, branch) => total + Math.max(0, branch.target - branch.staff), 0);
-  return <div className="assignment-grid">
-    <Card title="Personal disponible" subtitle={`${selected.length} seleccionados · ${vacancies} vacantes por cubrir`}>
-      <div className="worker-list">{workers.map(worker => <label key={worker.id} className="worker">
-        <span className="branch-icon"><UsersRound size={17} /></span><span>{worker.id}</span><input type="checkbox" checked={selected.includes(worker.id)} onChange={event => {
-          const checked = event.target.checked;
-          setSelected(current => checked ? [...current, worker.id] : current.filter(id => id !== worker.id));
-          setResult(null);
-        }} />
-      </label>)}</div>
-      <button type="button" className="primary assignment-action" disabled={!selected.length} onClick={() => setResult(assignStaff(branches, selected))}><Sparkles size={18} /> Calcular propuesta</button>
-    </Card>
-    <Card title="Propuesta de cobertura" subtitle="Optimización por vacantes y tiempo de traslado">
-      {result?.length ? <div aria-live="polite"><div className="assignment-total"><strong>{result.length}</strong> vacantes cubiertas <span>·</span> {result.reduce((total, item) => total + item.minutes, 0)} min de traslado</div>
-        <div className="table-scroll"><table><thead><tr><th>Colaborador</th><th>Sede</th><th>Traslado</th></tr></thead><tbody>{result.map(item =>
-          <tr key={item.worker}><td>{item.worker}</td><td>{item.branch}</td><td>{item.minutes} min</td></tr>)}</tbody></table></div>
-      </div> : <div className="empty" aria-live="polite"><span className="feature-icon"><Network size={23} /></span><strong>{result ? 'Sin vacantes compatibles' : 'Aún no hay una propuesta'}</strong><p>{result ? 'Revisa el personal seleccionado y los cupos de las sedes.' : 'Selecciona al personal disponible y calcula la distribución.'}</p></div>}
-    </Card>
+type BranchNode = Node<{ branch: Branch }, 'branch'>;
+type Body = SimulationNodeDatum & { id: string; anchor: BranchNode['position'] };
+type Link = SimulationLinkDatum<Body>;
+const nodeDiameter = 134;
+const dragReach = nodeDiameter;
+
+const positions = [{ x: 360, y: 235 }, { x: 100, y: 100 }, { x: 625, y: 83 },
+  { x: 681, y: 345 }, { x: 397, y: 483 }, { x: 91, y: 390 }];
+const connections = [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 5], [2, 3], [3, 4]];
+
+function BranchCircle({ data, isConnectable }: NodeProps<BranchNode>) {
+  const { branch } = data;
+  return <div className={`branch-circle ${branchStatus(branch).type}`}>
+    <Handle type="target" position={Position.Left} isConnectable={isConnectable} aria-label="Entrada de conexión" />
+    <Building2 size={21} aria-hidden="true" /><strong>{branch.name}</strong><span>{count(occupancyRate(branch))}% de aforo</span>
+    <Handle type="source" position={Position.Right} isConnectable={isConnectable} aria-label="Salida de conexión" />
   </div>;
 }
 
-function Dashboard({ exit }: { exit: () => void }) {
-  const [section, setSection] = useState<Section>('inicio');
-  const [organizationId, setOrganization] = useState<OrganizationId>('ande');
-  const [allBranches, setAllBranches] = useState(initialBranches);
+const nodeTypes = { branch: BranchCircle };
+
+function RadialEdge({ id, source, target }: EdgeProps) {
+  const from = useInternalNode(source);
+  const to = useInternalNode(target);
+  if (!from || !to) return null;
+  const fromRadius = (from.measured?.width ?? nodeDiameter) / 2;
+  const toRadius = (to.measured?.width ?? nodeDiameter) / 2;
+  const x = from.internals.positionAbsolute.x + fromRadius;
+  const y = from.internals.positionAbsolute.y + fromRadius;
+  const dx = to.internals.positionAbsolute.x + toRadius - x;
+  const dy = to.internals.positionAbsolute.y + toRadius - y;
+  const distance = Math.hypot(dx, dy);
+  if (distance <= fromRadius + toRadius) return null;
+  const ux = dx / distance;
+  const uy = dy / distance;
+  return <BaseEdge id={id} path={`M ${x + ux * fromRadius} ${y + uy * fromRadius} L ${x + dx - ux * toRadius} ${y + dy - uy * toRadius}`} />;
+}
+
+const edgeTypes = { radial: RadialEdge };
+
+function seed() {
+  const branches = initialBranches;
+  return {
+    nodes: branches.map((branch, index): BranchNode => ({
+      id: branch.id, type: 'branch', position: positions[index], data: { branch },
+      ariaLabel: `Sede ${branch.name}`,
+    })),
+    edges: connections.filter(pair => pair.every(index => index < branches.length)).map(([source, target]): Edge => ({
+      id: `${source}-${target}`, source: branches[source].id, target: branches[target].id, type: 'radial',
+    })),
+  };
+}
+
+function BranchDetails({ branch, back, update }: {
+  branch: Branch; back: () => void; update: (branch: Branch) => void;
+}) {
   const [period, setPeriod] = useState<Period>('8 semanas');
-  const [activeBranch, setActiveBranch] = useState<Branch | null>(null);
-  const [message, setMessage] = useState('');
-  const [menu, setMenu] = useState(false);
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { heading.current?.focus(); }, [section]);
-  const org = organizations.find(item => item.id === organizationId)!;
-  const branches = allBranches[organizationId];
-  const series = demandSeries(organizationId, period);
-  const expected = series.reduce((total, point) => total + point.expected, 0);
-  const reference = series.reduce((total, point) => total + point.previous, 0);
-  const variation = Math.round((expected - reference) / reference * 100);
-  const full = branches.filter(branch => branch.occupancy >= branch.capacity).length;
-  const vacancies = branches.reduce((total, branch) => total + Math.max(0, branch.target - branch.staff), 0);
-  function navigate(next: Section) {
-    setMenu(false);
-    setMessage('');
-    setSection(next);
-  }
-  function save(occupancy: number) {
-    if (!activeBranch) return;
-    setAllBranches(current => ({
-      ...current,
-      [organizationId]: current[organizationId].map(branch => branch.id === activeBranch.id ? { ...branch, occupancy } : branch),
-    }));
-    setMessage(`Aforo simulado en ${activeBranch.name}: ${occupancy} personas.`);
-    setActiveBranch(null);
-  }
-  const page = sections.find(item => item.id === section)!;
-  return <div className="workspace">
-    <aside id="dashboard-sidebar" className={`sidebar ${menu ? 'sidebar-open' : ''}`} aria-label="Panel lateral">
-      <div className="sidebar-brand"><Brand /></div>
-      <label className="org-switch"><span className="org-avatar">{org.initials}</span><span className="org-copy"><span className="org-label">Organización</span><strong>{org.name}</strong></span><ChevronDown size={16} aria-hidden="true" />
-        <select aria-label="Organización" value={org.id} onChange={event => {
-          setOrganization(event.target.value as OrganizationId);
-          setMessage('');
-          setMenu(false);
-        }}>{organizations.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
-      </label>
-      <nav className="section-nav" aria-label="Navegación del panel">
-        {sections.map(({ id, label, icon: Icon }) => <button type="button" key={id} aria-current={id === section ? 'page' : undefined} onClick={() => navigate(id)}><Icon size={19} /><span>{label}</span></button>)}
-      </nav>
-      <button type="button" className="leave" onClick={exit}><LogOut size={19} /> Salir del panel</button>
-    </aside>
-    <div className="workspace-main">
-      <header className="topbar"><div className="flex items-center gap-3">
-        <button type="button" className="icon-btn menu-toggle" aria-label={menu ? 'Cerrar navegación' : 'Abrir navegación'} aria-expanded={menu} aria-controls="dashboard-sidebar" onClick={() => setMenu(current => !current)}>{menu ? <X size={22} /> : <Menu size={22} />}</button>
-        <span>Centro de operaciones</span></div><DemoLabel /></header>
-      <main className="dashboard-content">
-        <header className="page-heading"><div><h1 ref={heading} tabIndex={-1}>{section === 'inicio' ? 'Resumen comercial' : page.label}</h1>
-          <p>{section === 'inicio' ? `Vista general de la operación de ${org.name}.` : org.name}</p></div>
-          {section === 'inicio' && <span className="date-stamp"><CalendarDays size={17} /> Escenario de diciembre 2026</span>}
-        </header>
-        {section === 'inicio' && <>
-          <section className="dashboard-banner">
-            <div className="dashboard-banner-photo" aria-hidden="true" />
-            <div><p className="eyebrow light"><Sparkles size={14} /> Planificación comercial</p><h2>Demanda y aforo en una sola vista</h2>
-              <button className="banner-link" type="button" onClick={() => navigate('demanda')}>Ver demanda de crédito</button></div>
-          </section>
-          <div className="metrics">
-            {[
-              { icon: UsersRound, value: count(org.active), label: 'Clientes en cartera', detail: 'Cohorte de demostración', color: 'blue' },
-              { icon: BarChart3, value: count(expected), label: 'Solicitudes estimadas', detail: `+${variation}% frente a la referencia`, color: 'violet' },
-              { icon: Gauge, value: `${full} de ${branches.length}`, label: 'Sedes al límite de aforo', detail: 'Según el aforo simulado', color: 'orange' },
-              { icon: Network, value: count(vacancies), label: 'Vacantes operativas', detail: 'Cupos sin cubrir', color: 'green' },
-            ].map(({ icon: Icon, value, label, detail, color }) => <article className="metric" key={label}><span className={`metric-icon ${color}`}><Icon size={19} /></span><p>{label}</p><strong>{value}</strong><small>{detail}</small></article>)}
-          </div>
-          <div className="overview-grid">
-            <DemandChart key={organizationId} organization={organizationId} period={period} setPeriod={setPeriod} />
-            <Card title="Ocupación por sede" subtitle="Sedes con mayor ocupación" action={<button type="button" className="text-btn" onClick={() => navigate('sedes')}>Ver sedes</button>}>
-              <BranchTable branches={[...branches].sort((a, b) => occupancyRate(b) - occupancyRate(a)).slice(0, 3)} />
-            </Card>
-          </div>
-        </>}
-        {section === 'demanda' && <div className="demand-grid">
-          <DemandChart key={organizationId} organization={organizationId} period={period} setPeriod={setPeriod} />
-          <Card title="Detalle de la proyección" subtitle={period}>
-            <div className="projection-values"><div><span>Solicitudes estimadas</span><strong>{count(expected)}</strong></div><div><span>Solicitudes de referencia</span><strong>{count(reference)}</strong></div>
-              <div><span>Variación estimada</span><strong className="trend">{variation >= 0 ? <ArrowUpRight size={22} /> : <ArrowDownRight size={22} />}{variation}%</strong></div></div>
-            <div className="info-box"><CircleHelp size={19} /><span>La demo muestra una proyección sintética. El modelo del entorno operativo se ejecuta en Amazon SageMaker.</span></div>
-          </Card>
-        </div>}
-        {section === 'sedes' && <><div className="notice" role="status">{message}</div><Card title="Aforo por sede" subtitle={`${branches.length} sedes · observaciones de ticketería simuladas`}>
-          <BranchTable branches={branches} edit={setActiveBranch} />
-        </Card></>}
-        {section === 'personal' && <AssignmentPanel key={organizationId} branches={branches} />}
-        <footer className="dashboard-footer"><span>BLB</span><span>Datos sintéticos · Data League 2026</span></footer>
-      </main>
+  const [editingOccupancy, setEditingOccupancy] = useState(false);
+  const share = branch.capacity / initialBranches.reduce((total, item) => total + item.capacity, 0);
+  const expected = demandSeries(period).reduce((total, point) => total + Math.round(point.expected * share), 0);
+  return <main className="branch-details">
+    <button type="button" className="secondary" onClick={back}><ArrowLeft size={17} /> Volver al mapa</button>
+    <header className="detail-title"><p>{branch.district} · Datos sintéticos</p><h1>{branch.name}</h1></header>
+    <div className="metrics">
+      {[
+        { icon: BarChart3, label: 'Solicitudes estimadas', value: count(expected), detail: period },
+        { icon: Gauge, label: 'Ocupación', value: `${count(occupancyRate(branch))}%`, detail: branchStatus(branch).label },
+        { icon: Building2, label: 'Personas en sede', value: `${branch.occupancy} / ${branch.capacity}`, detail: 'Dato de demostración' },
+        { icon: UsersRound, label: 'Vacantes operativas', value: count(Math.max(0, branch.target - branch.staff)), detail: `${branch.staff} de ${branch.target} colaboradores` },
+      ].map(({ icon: Icon, label, value, detail }) => <article className="metric" key={label}><span className="metric-icon"><Icon size={19} /></span><p>{label}</p><strong>{value}</strong><small>{detail}</small></article>)}
     </div>
-    {activeBranch && <OccupancyDialog branch={activeBranch} save={save} close={() => setActiveBranch(null)} />}
-  </div>;
+    <div className="overview-grid">
+      <DemandChart period={period} setPeriod={setPeriod} share={share} />
+      <Card title="Aforo de la sede" subtitle="Registro manual de demostración"><BranchTable branches={[branch]} edit={() => setEditingOccupancy(true)} /></Card>
+    </div>
+    {editingOccupancy && <OccupancyDialog branch={branch} close={() => setEditingOccupancy(false)} save={occupancy => {
+      update({ ...branch, occupancy });
+      setEditingOccupancy(false);
+    }} />}
+  </main>;
+}
+
+function NetworkMap({ entered }: { entered: boolean }) {
+  const [nodes, setNodes, onNodesChange] = useNodesState<BranchNode>(seed().nodes);
+  const [edges, setEdges, onEdgesChange] = useEdgesState(seed().edges);
+  const [editing, setEditing] = useState(false);
+  const [current, setCurrent] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const selected = nodes.find(node => node.id === current);
+  const physics = useRef<Simulation<Body, Link> | null>(null);
+  const dragged = useRef<string | null>(null);
+  useEffect(() => () => { physics.current?.stop(); }, []);
+
+  function startDrag(node: BranchNode) {
+    physics.current?.stop();
+    dragged.current = node.id;
+    const bodies: Body[] = nodes.map(item => ({
+      id: item.id, x: item.position.x, y: item.position.y, anchor: item.position,
+      fx: item.id === node.id ? node.position.x : null,
+      fy: item.id === node.id ? node.position.y : null,
+    }));
+    const links: Link[] = edges.map(edge => ({ source: edge.source, target: edge.target }));
+    physics.current = forceSimulation<Body>(bodies)
+      .force('links', forceLink<Body, Link>(links).id(item => item.id).distance(245).strength(.30))
+      .force('repulsion', forceManyBody().strength(-1250).distanceMax(425))
+      .force('collision', forceCollide<Body>(nodeDiameter / 2 + 10).iterations(3))
+      .force('horizontal', forceX<Body>(item => item.anchor.x).strength(.022))
+      .force('vertical', forceY<Body>(item => item.anchor.y).strength(.022))
+      .velocityDecay(.52).alpha(.55).alphaDecay(.085).alphaTarget(.32);
+    const indexed = new Map(bodies.map(body => [body.id, body]));
+    physics.current.on('tick', () => setNodes(items => items.map(item => {
+      const body = indexed.get(item.id);
+      if (item.id === dragged.current || body?.x === undefined || body.y === undefined) return item;
+      return { ...item, position: { x: body.x, y: body.y } };
+    })));
+  }
+
+  function drag(node: BranchNode, release = false) {
+    const simulation = physics.current;
+    const body = simulation?.nodes().find(item => item.id === node.id);
+    if (!simulation || !body) return;
+    const distance = Math.hypot(node.position.x - body.anchor.x, node.position.y - body.anchor.y);
+    if (distance >= dragReach) {
+      simulation.stop();
+      physics.current = null;
+      dragged.current = null;
+      return;
+    }
+    body.x = node.position.x;
+    body.y = node.position.y;
+    body.fx = node.position.x;
+    body.fy = node.position.y;
+    if (release) {
+      dragged.current = null;
+      simulation.alpha(.22).alphaTarget(0).restart();
+    }
+  }
+  useEffect(() => {
+    if (!entered) {
+      setCurrent(null);
+      setEditing(false);
+      setAdding(false);
+    }
+  }, [entered]);
+  const update = (branch: Branch) => setNodes(items => items.map(node => node.id === branch.id
+    ? { ...node, ariaLabel: `Sede ${branch.name}`, data: { branch } } : node));
+  const connect: OnConnect = connection => {
+    if (connection.source === connection.target) return;
+    setEdges(items => items.some(edge => (edge.source === connection.source && edge.target === connection.target)
+      || (edge.target === connection.source && edge.source === connection.target))
+      ? items : addEdge({ ...connection, type: 'radial' }, items));
+  };
+
+  function saveName(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const name = String(new FormData(event.currentTarget).get('name')).trim();
+    if (!name) return;
+    if (selected && !adding) {
+      update({ ...selected.data.branch, name });
+      return;
+    }
+    const id = crypto.randomUUID();
+    const anchor = nodes[0]?.position ?? { x: 360, y: 235 };
+    setNodes(items => [...items, { id, type: 'branch', position: { x: anchor.x + 140, y: anchor.y + 125 },
+      data: { branch: { id, name, district: 'Sin distrito', occupancy: 0, capacity: 80, staff: 0, target: 8 } },
+      ariaLabel: `Sede ${name}`,
+    }]);
+    setCurrent(id);
+    setAdding(false);
+  }
+
+  function remove() {
+    setNodes(items => items.filter(node => node.id !== current));
+    setEdges(items => items.filter(edge => edge.source !== current && edge.target !== current));
+    setCurrent(null);
+  }
+
+  return <>
+    <div className="graph-stage" inert={Boolean(selected && !editing)}>
+      <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} fitView
+        fitViewOptions={{ padding: .23, maxZoom: 1.24 }} minZoom={.25} maxZoom={2.25}
+        nodesDraggable={entered} nodeDragThreshold={5} nodesConnectable={entered && editing} elementsSelectable={entered}
+        onNodeDragStart={(_, node) => startDrag(node)} onNodeDrag={(_, node) => drag(node)} onNodeDragStop={(_, node) => drag(node, true)}
+        deleteKeyCode={null} elevateEdgesOnSelect={false} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={connect}
+        onNodeClick={(_, node) => { setAdding(false); setCurrent(node.id); }}
+        onEdgeClick={(_, edge) => {
+          if (editing) setEdges(items => items.map(item => ({ ...item, selected: item.id === edge.id })));
+        }}
+        onPaneClick={() => { setCurrent(null); setAdding(false); }} nodesFocusable={entered} edgesFocusable={entered && editing}
+        proOptions={{ hideAttribution: true }}>
+        <Background gap={26} size={1.3} color="#d2d1cf" bgColor="#fff" />
+        {entered && <Controls showInteractive={false} />}
+      </ReactFlow>
+    </div>
+    {entered && <div className="graph-caption"><h1>Red de sedes</h1><p>{nodes.length} sedes · {edges.length} conexiones · Datos sintéticos</p></div>}
+    {entered && <div className="graph-tools">
+      <button type="button" className={editing ? 'primary' : 'secondary'} aria-pressed={editing} onClick={() => {
+        setEditing(mode => !mode);
+        setAdding(false);
+        setCurrent(null);
+      }}><Pencil size={16} /> {editing ? 'Terminar edición' : 'Editar grafo'}</button>
+      {editing && <>
+        <button type="button" className="secondary" onClick={() => { setAdding(true); setCurrent(null); }}><Plus size={16} /> Agregar sede</button>
+        <button type="button" className="secondary" disabled={!edges.some(edge => edge.selected)} onClick={() => setEdges(items => items.filter(edge => !edge.selected))}><Trash2 size={16} /> Quitar conexión</button>
+      </>}
+    </div>}
+    {entered && editing && <aside className="graph-editor">
+      <strong>Editar red</strong><p>Arrastra las sedes. Une sus conectores para crear una relación o selecciona una línea para quitarla.</p>
+      {(selected || adding) && <form key={selected?.id ?? 'new'} onSubmit={saveName}>
+        <label htmlFor="branch-name">Nombre de la sede</label>
+        <input id="branch-name" name="name" defaultValue={selected?.data.branch.name ?? ''} maxLength={40} required />
+        <div className="editor-actions"><button type="submit" className="primary">{adding ? 'Agregar' : 'Guardar'}</button>
+          {selected && <button type="button" className="secondary" onClick={remove}>Quitar sede</button>}</div>
+      </form>}
+    </aside>}
+    {entered && selected && !editing && <div className="detail-screen"><BranchDetails key={selected.id} branch={selected.data.branch}
+      update={update} back={() => setCurrent(null)} /></div>}
+  </>;
 }
 
 export function App() {
-  const [entered, setEntered] = useState(false);
-  return entered ? <Dashboard exit={() => { setEntered(false); window.scrollTo(0, 0); }} /> : <Landing enter={() => { setEntered(true); window.scrollTo(0, 0); }} />;
+  const [phase, setPhase] = useState<'welcome' | 'loading' | 'graph'>('welcome');
+  const entered = phase === 'graph';
+  useEffect(() => {
+    if (phase !== 'loading') return;
+    const timer = window.setTimeout(() => setPhase('graph'), 750);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
+  return <div className="graph-app" onKeyDown={event => {
+    if (event.key === 'Enter' && event.target instanceof HTMLElement && event.target.classList.contains('react-flow__node')) {
+      event.target.click();
+    }
+  }}>
+    {entered && <NetworkMap entered={entered} />}
+    <header className="graph-header">
+      <div className="graph-brand"><span><Activity size={23} /></span><div><strong>BLB</strong><small>Branch Load Balancer</small></div></div>
+      {entered ? <div className="graph-session"><span className="bank-name">Banco Ande</span><button type="button" className="secondary" onClick={() => setPhase('welcome')}>Salir</button></div>
+        : phase === 'welcome' && <button type="button" className="primary graph-enter" onClick={() => setPhase('loading')}>Entrar</button>}
+    </header>
+    {phase === 'welcome' && <main className="graph-welcome"><div><Network size={20} /> Operaciones comerciales</div><h1>Red de sedes</h1><p>Mapa de demostración</p></main>}
+    {phase === 'loading' && <main className="graph-loading" role="status"><span className="graph-spinner" aria-hidden="true" /><span>Cargando la red de sedes</span></main>}
+  </div>;
 }

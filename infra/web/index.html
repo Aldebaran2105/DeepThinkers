@@ -57,7 +57,7 @@
       <section class="section" aria-labelledby="branches-title">
         <div class="section-heading">
           <h2 id="branches-title">Aforo por sede</h2>
-          <p class="muted">Últimas lecturas recibidas de la ticketería.</p>
+          <p class="muted">Últimos aforos registrados manualmente.</p>
         </div>
         <div id="branch-list" class="branch-list" aria-busy="false"></div>
       </section>
@@ -107,6 +107,7 @@
         <label>Código de sede<input name="branch_id" maxlength="64" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,63}" required></label>
         <label>Nombre<input name="name" maxlength="100" required></label>
         <label>Aforo máximo<input name="capacity" type="number" min="1" max="100000" step="1" required></label>
+        <label>Personas en sede (opcional)<input name="occupancy" type="number" min="0" max="100000" step="1"></label>
         <label>Personal en turno<input name="staff_on_duty" type="number" min="0" max="10000" step="1" required></label>
         <label>Personal objetivo<input name="desired_staff" type="number" min="0" max="10000" step="1" required></label>
       </div>
@@ -114,19 +115,6 @@
       <div class="actions form-actions">
         <button class="button button-secondary close-dialog" type="button">Cancelar</button>
         <button class="button button-primary" type="submit">Guardar sede</button>
-      </div>
-    </form>
-  </dialog>
-
-  <dialog id="ticket-dialog" aria-labelledby="ticket-dialog-title">
-    <form id="ticket-form">
-      <h2 id="ticket-dialog-title">Simular lectura de ticketería</h2>
-      <p id="ticket-branch" class="muted"></p>
-      <label>Personas en sede<input name="occupancy" type="number" min="0" max="100000" step="1" required></label>
-      <p id="ticket-message" class="feedback" role="status" aria-live="polite"></p>
-      <div class="actions form-actions">
-        <button class="button button-secondary close-dialog" type="button">Cancelar</button>
-        <button class="button button-primary" type="submit">Enviar lectura</button>
       </div>
     </form>
   </dialog>

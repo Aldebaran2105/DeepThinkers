@@ -277,3 +277,21 @@ Git y bitácora revisados. Actualizar marca visible y documentar reto, producto 
 
 ## Guía de despliegue Cloud9 Ubuntu 22.04 · 2026-12-05
 Git y bitácora revisados. Documentar clonación desde GitHub, preparación en la EC2, identidad AWS, despliegue y verificación, sin escrituras en AWS ni push.
+
+## Explorador de sedes BLB · 2026-12-05
+Git y bitácora revisados. Nuevo mapa editable de demostración con React Flow, navegación por sede y métricas sintéticas. Sin despliegue.
+- Build y verificacion local en Chromium de acceso, detalle, edicion de sedes y creacion y eliminacion de conexiones.
+
+## Refinamiento del mapa BLB · 2026-12-05
+Git y bitácora revisados. Un solo banco, contraste claro, enlaces radiales y movimiento directo de sedes.
+
+## Entrada y fuerzas del mapa BLB · 2026-12-05
+Git y bitácora revisados. Entrada blanca con carga, fuerzas de enlace y colisión en el grafo, nodos y conexiones más visibles.
+- Verificado en Chromium a 1440 y 390 px que la entrada es blanca, la carga precede al mapa, el arrastre empuja nodos cercanos y el detalle sigue abriendo. Build correcto.
+
+## Fondo y alcance de arrastre BLB · 2026-12-05
+Git y bitácora revisados. Fijar el lienzo claro incluso con preferencia oscura y limitar el alcance del arrastre.
+
+## BLB sin ticketería y modelo de producción · 2026-12-05
+Git y bitácora revisados. Retirar recursos de tickets, integrar el modelo congelado del repo en SageMaker, validar, y publicar código en GitHub por autorización expresa. Insumos privados fuera de Git y sin envíos a Kaggle.
+- Validado el paquete CloudFormation con cfn-lint, build React, aforo manual y flujo de ML con 68.248 filas sintéticas y el candidato congelado activo. Se agregó validación y despliegue condicionado a OIDC en GitHub Actions. Los cinco archivos oficiales quedan pendientes en el S3 privado.

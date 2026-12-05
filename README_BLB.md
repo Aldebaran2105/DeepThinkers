@@ -19,7 +19,7 @@ Kaggle usa el **error absoluto medio de los conteos por lote (MAE)**. Por ejempl
 
 - El historial se evalúa con cortes temporales. Las transformaciones y los calibradores se ajustan con la historia disponible para cada corte. Se distingue el desempeño retrospectivo, con embargo, LOMO y oráculo. Agosto conserva su valor confirmatorio mientras quede fuera de la selección.
 - Los identificadores, el lote, la fecha y el orden quedan fuera de las variables predictoras. El mapa de lotes se usa únicamente para agregar conteos. La selección se hace por MAE de conteos y la puntuación individual se trata como un insumo de agregación.
-- El flujo de AWS usa SageMaker Training y Automatic Model Tuning, y genera puntuaciones con Batch Transform. Feature Store conserva el historial de variables para consultas a un corte con Athena. SageMaker Model Monitor compara la distribución de la cartera con la referencia en cuentas habilitadas. SageMaker Processing cubre esa comparación bajo demanda en otras cuentas. [Operación de SageMaker](infra/ml/README.md)
+- SageMaker Processing ejecuta el modelo congelado EBM + RFF con mediana acotada sobre toda la cartera y mide la deriva contra el histórico permitido. Feature Store conserva el historial de variables a un corte en Athena. [Operación de SageMaker](infra/ml/README.md)
 
 La etiqueta del reto describe desembolsos observados en el mercado. En BLB la estimación sirve para dimensionar una campaña y el personal de atención. La decisión crediticia corresponde al proceso del banco.
 
@@ -27,8 +27,8 @@ La etiqueta del reto describe desembolsos observados en el mercado. En BLB la es
 
 | Módulo | Qué hace |
 | --- | --- |
-| Demanda | Presenta el volumen esperado y una referencia para que el gerente planifique la atención. Las predicciones individuales quedan en almacenamiento privado y al panel operativo llega un agregado aprobado. |
-| Aforo | Distingue sedes disponibles, con alta ocupación, completas o sobre el límite. EventBridge y Step Functions procesan observaciones de ticketería simuladas. El conector real depende del contrato del proveedor. |
+| Demanda | Presenta el volumen esperado y una referencia para que el gerente planifique la atención. Los resultados de la corrida quedan en S3 privado y al panel operativo llega un agregado aprobado. |
+| Aforo | Distingue sedes disponibles, con alta ocupación, completas o sobre el límite. El gerente registra el aforo manualmente en el panel operativo. |
 | Personal | El algoritmo húngaro propone asignaciones para cubrir vacantes de cada sede y minimizar el costo de traslado, respetando la disponibilidad de personal. |
 | Organizaciones | Una organización puede gestionar varias sedes. El panel operativo autentica con Cognito y restringe los datos a la organización correspondiente. DynamoDB guarda el estado y las propuestas. |
 
@@ -39,6 +39,6 @@ Hoy, **Entrar** abre la demo React sin credenciales. Usa datos sintéticos para 
 - [Frontend](infra/dashboard/) · Vite, React, TypeScript y Tailwind.
 - [Infraestructura](Serverless.yml) · S3 privado con CloudFront para el sitio, API Gateway y Lambda para la operación, y recursos de SageMaker para ML.
 - [Despliegue desde EC2](README_EC2.md) · Terminal web de Session Manager, transferencia del código y publicación sin SSH.
-- [Arquitectura operativa](README.md) · Configuración, Feature Store, integración de ticketería y costos.
+- [Arquitectura operativa](README.md) · Configuración, Feature Store y costos.
 
-El código y la demo se verificaron en local. El despliegue de la cuenta de destino y la integración del artefacto real del modelo siguen pendientes.
+El código y la demo se verificaron en local. Completa la carga privada de los datos para correr el modelo con la cartera real.

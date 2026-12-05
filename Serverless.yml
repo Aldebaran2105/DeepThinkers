@@ -42,10 +42,6 @@ functions:
         Ref: OperationsTableResource
       TENANT_ROLE_ARN:
         Fn::GetAtt: [OperationsTenantRole, Arn]
-      TICKETING_BUS:
-        Ref: TicketingBus
-      TICKETING_CONFIG_ARN:
-        Ref: TicketingConfig
     events:
       - httpApi:
           method: GET
@@ -55,11 +51,6 @@ functions:
       - httpApi:
           method: PUT
           path: /branches/{branch_id}
-          authorizer:
-            name: tenantJwt
-      - httpApi:
-          method: POST
-          path: /ticketing/simulate
           authorizer:
             name: tenantJwt
       - httpApi:
@@ -77,19 +68,6 @@ functions:
           path: /portfolio
           authorizer:
             name: tenantJwt
-  ticketWorker:
-    handler: infra/operations/handler.apply_ticket
-    memorySize: 256
-    timeout: 12
-    role:
-      Fn::GetAtt: [TicketingWorkerRole, Arn]
-    environment:
-      OPERATIONS_TABLE:
-        Ref: OperationsTableResource
-      TENANT_ROLE_ARN:
-        Fn::GetAtt: [OperationsTenantRole, Arn]
-      TICKETING_CONFIG_ARN:
-        Ref: TicketingConfig
 
 resources:
   - Resources:
@@ -113,69 +91,22 @@ resources:
             PointInTimeRecoveryEnabled: true
           SSESpecification:
             SSEEnabled: true
-      TicketingConfig:
-        Type: AWS::SecretsManager::Secret
-        Properties:
-          Description: Configuración operativa para la fuente de observaciones de turnos
-          SecretString: '{"mode":"simulation"}'
-      TicketingBus:
-        Type: AWS::Events::EventBus
-        Properties:
-          Name: ${self:service}-${sls:stage}-ticketing
-      TicketingFailureQueue:
-        Type: AWS::SQS::Queue
-        DeletionPolicy: Retain
-        UpdateReplacePolicy: Retain
-        Properties:
-          SqsManagedSseEnabled: true
-          MessageRetentionPeriod: 1209600
       OperationsApiRole:
         Type: AWS::IAM::Role
         Properties:
-          AssumeRolePolicyDocument: &lambdaTrust
+          AssumeRolePolicyDocument:
             Version: '2012-10-17'
             Statement:
               - Effect: Allow
                 Principal:
                   Service: lambda.amazonaws.com
                 Action: sts:AssumeRole
-          ManagedPolicyArns: &lambdaLogging
+          ManagedPolicyArns:
             - Fn::Join:
                 - ''
                 - - 'arn:'
                   - Ref: AWS::Partition
                   - ':iam::aws:policy/service-role/AWSLambdaBasicExecutionRole'
-          Policies:
-            - PolicyName: publish-simulation-and-read-mode
-              PolicyDocument:
-                Version: '2012-10-17'
-                Statement:
-                  - Effect: Allow
-                    Action: events:PutEvents
-                    Resource:
-                      Fn::GetAtt: [TicketingBus, Arn]
-                    Condition:
-                      StringEquals:
-                        events:source: deepthinkers.ticketing.simulation
-                        events:detail-type: OccupancyObserved
-                  - Effect: Allow
-                    Action: secretsmanager:GetSecretValue
-                    Resource:
-                      Ref: TicketingConfig
-      TicketingWorkerRole:
-        Type: AWS::IAM::Role
-        Properties:
-          AssumeRolePolicyDocument: *lambdaTrust
-          ManagedPolicyArns: *lambdaLogging
-          Policies:
-            - PolicyName: read-ticketing-mode
-              PolicyDocument:
-                Version: '2012-10-17'
-                Statement:
-                  - Effect: Allow
-                    Action: secretsmanager:GetSecretValue
-                    Resource:
-                      Ref: TicketingConfig
       OperationsTenantRole:
         Type: AWS::IAM::Role
         Properties:
@@ -186,7 +117,6 @@ resources:
                 Principal:
                   AWS:
                     - Fn::GetAtt: [OperationsApiRole, Arn]
-                    - Fn::GetAtt: [TicketingWorkerRole, Arn]
                 Action: [sts:AssumeRole, sts:TagSession]
                 Condition:
                   ForAllValues:StringEquals:
@@ -210,186 +140,12 @@ resources:
                           - Fn::Join: ['', ['TENANT#', '$', '{aws:PrincipalTag/TenantId}']]
                       'Null':
                         dynamodb:LeadingKeys: 'false'
-      TicketingWorkflowRole:
-        Type: AWS::IAM::Role
-        Properties:
-          AssumeRolePolicyDocument:
-            Version: '2012-10-17'
-            Statement:
-              - Effect: Allow
-                Principal:
-                  Service: states.amazonaws.com
-                Action: sts:AssumeRole
-                Condition:
-                  StringEquals:
-                    aws:SourceAccount:
-                      Ref: AWS::AccountId
-                  ArnEquals:
-                    aws:SourceArn:
-                      Fn::Sub: arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${self:service}-${sls:stage}-ticketing
-          Policies:
-            - PolicyName: store-ticket-observations
-              PolicyDocument:
-                Version: '2012-10-17'
-                Statement:
-                  - Effect: Allow
-                    Action: lambda:InvokeFunction
-                    Resource:
-                      Fn::GetAtt: [TicketWorkerLambdaFunction, Arn]
-                  - Effect: Allow
-                    Action: sqs:SendMessage
-                    Resource:
-                      Fn::GetAtt: [TicketingFailureQueue, Arn]
-      TicketingWorkflow:
-        Type: AWS::StepFunctions::StateMachine
-        Properties:
-          RoleArn:
-            Fn::GetAtt: [TicketingWorkflowRole, Arn]
-          StateMachineName: ${self:service}-${sls:stage}-ticketing
-          StateMachineType: STANDARD
-          Definition:
-            StartAt: PrepararEvento
-            TimeoutSeconds: 65
-            States:
-              PrepararEvento:
-                Type: Pass
-                Parameters:
-                  event.$: $
-                Next: GuardarAforo
-              GuardarAforo:
-                Type: Task
-                Resource:
-                  Fn::Join: [':', ['arn', { Ref: 'AWS::Partition' }, 'states', '', '', 'lambda:invoke']]
-                Parameters:
-                  FunctionName:
-                    Fn::GetAtt: [TicketWorkerLambdaFunction, Arn]
-                  Payload.$: $.event
-                OutputPath: $.Payload
-                Retry:
-                  - ErrorEquals:
-                      - Lambda.ServiceException
-                      - Lambda.AWSLambdaException
-                      - Lambda.SdkClientException
-                      - Lambda.TooManyRequestsException
-                    IntervalSeconds: 1
-                    BackoffRate: 2
-                    MaxAttempts: 3
-                Catch:
-                  - ErrorEquals: [States.ALL]
-                    ResultPath: $.failure
-                    Next: GuardarEventoFallido
-                End: true
-              GuardarEventoFallido:
-                Type: Task
-                Resource:
-                  Fn::Join: [':', ['arn', { Ref: 'AWS::Partition' }, 'states', '', '', 'sqs:sendMessage']]
-                Parameters:
-                  QueueUrl:
-                    Ref: TicketingFailureQueue
-                  MessageBody.$: States.JsonToString($.event)
-                Next: ObservacionFallida
-              ObservacionFallida:
-                Type: Fail
-                Error: TicketObservationFailed
-      TicketingRuleRole:
-        Type: AWS::IAM::Role
-        Properties:
-          AssumeRolePolicyDocument:
-            Version: '2012-10-17'
-            Statement:
-              - Effect: Allow
-                Principal:
-                  Service: events.amazonaws.com
-                Action: sts:AssumeRole
-                Condition:
-                  StringEquals:
-                    aws:SourceAccount:
-                      Ref: AWS::AccountId
-                  ArnEquals:
-                    aws:SourceArn:
-                      Fn::Sub: arn:${AWS::Partition}:events:${AWS::Region}:${AWS::AccountId}:rule/${self:service}-${sls:stage}-ticketing/observe-occupancy
-          Policies:
-            - PolicyName: run-ticketing-workflow
-              PolicyDocument:
-                Version: '2012-10-17'
-                Statement:
-                  - Effect: Allow
-                    Action: states:StartExecution
-                    Resource:
-                      Ref: TicketingWorkflow
-      TicketingRule:
-        Type: AWS::Events::Rule
-        Properties:
-          Name: observe-occupancy
-          EventBusName:
-            Ref: TicketingBus
-          EventPattern:
-            source: [deepthinkers.ticketing.simulation, deepthinkers.ticketing.external]
-            detail-type: [OccupancyObserved]
-          State: ENABLED
-          Targets:
-            - Id: TicketingWorkflow
-              Arn:
-                Ref: TicketingWorkflow
-              RoleArn:
-                Fn::GetAtt: [TicketingRuleRole, Arn]
-              InputTransformer:
-                InputPathsMap:
-                  source: $.source
-                  tenant: $.detail.tenant_id
-                  branch: $.detail.branch_id
-                  occupancy: $.detail.occupancy
-                  observed: $.detail.observed_at
-                  eventId: $.detail.event_id
-                InputTemplate: >-
-                  {"source":<source>,"detail-type":"OccupancyObserved","detail":{
-                  "tenant_id":<tenant>,"branch_id":<branch>,"occupancy":<occupancy>,
-                  "observed_at":<observed>,"event_id":<eventId>}}
-              DeadLetterConfig:
-                Arn:
-                  Fn::GetAtt: [TicketingFailureQueue, Arn]
-              RetryPolicy:
-                MaximumEventAgeInSeconds: 3600
-                MaximumRetryAttempts: 12
-      TicketingFailureQueuePolicy:
-        Type: AWS::SQS::QueuePolicy
-        Properties:
-          Queues:
-            - Ref: TicketingFailureQueue
-          PolicyDocument:
-            Version: '2012-10-17'
-            Statement:
-              - Effect: Allow
-                Principal:
-                  Service: events.amazonaws.com
-                Action: sqs:SendMessage
-                Resource:
-                  Fn::GetAtt: [TicketingFailureQueue, Arn]
-                Condition:
-                  ArnEquals:
-                    aws:SourceArn:
-                      Fn::GetAtt: [TicketingRule, Arn]
     Outputs:
       OperationsTable:
         Value:
           Ref: OperationsTableResource
-      TicketingEventBusName:
-        Value:
-          Ref: TicketingBus
-      TicketingStateMachineArn:
-        Value:
-          Ref: TicketingWorkflow
-      TicketingFailureQueueUrl:
-        Value:
-          Ref: TicketingFailureQueue
-      TicketingConfigSecretArn:
-        Value:
-          Ref: TicketingConfig
   - extensions:
       OperationsApiLambdaFunction:
-        Properties:
-          Runtime: python3.12
-      TicketWorkerLambdaFunction:
         Properties:
           Runtime: python3.12
       HttpApi:
@@ -405,14 +161,6 @@ resources:
           DefaultRouteSettings:
             ThrottlingRateLimit: 30
             ThrottlingBurstLimit: 60
-    Parameters:
-      PortfolioMonitorMode:
-        Type: String
-        Default: '${param:monitorMode, "disabled"}'
-        AllowedValues: [disabled, enabled]
-    Conditions:
-      NativeMonitorEnabled:
-        Fn::Equals: [{Ref: PortfolioMonitorMode}, enabled]
     Resources:
       DashboardBucket:
         Type: AWS::S3::Bucket
@@ -638,8 +386,11 @@ resources:
                     Action: [s3:GetBucketLocation, s3:ListBucket]
                     Resource: {Fn::GetAtt: [ModelData, Arn]}
                   - Effect: Allow
+                    Action: s3:GetObject
+                    Resource: {Fn::Sub: '${ModelData.Arn}/ml/${param:mlTenant, "banco-demo"}/input/*'}
+                  - Effect: Allow
                     Action: [s3:GetObject, s3:PutObject, s3:AbortMultipartUpload]
-                    Resource: {Fn::Sub: '${ModelData.Arn}/ml/${param:mlTenant, "banco-demo"}/*'}
+                    Resource: {Fn::Sub: '${ModelData.Arn}/ml/${param:mlTenant, "banco-demo"}/runs/*'}
                   - Effect: Allow
                     Action: ecr:GetAuthorizationToken
                     Resource: '*'
@@ -722,38 +473,6 @@ resources:
               OutputLocation: {Fn::Sub: 's3://${ModelData}/features/query-results/'}
               ExpectedBucketOwner: {Ref: AWS::AccountId}
               EncryptionConfiguration: {EncryptionOption: SSE_S3}
-      PortfolioMonitor:
-        Type: AWS::SageMaker::MonitoringSchedule
-        Condition: NativeMonitorEnabled
-        Properties:
-          MonitoringScheduleName: deepthinkers-${sls:stage}-portfolio
-          MonitoringScheduleConfig:
-            MonitoringType: DataQuality
-            ScheduleConfig:
-              ScheduleExpression: 'cron(0 4 ? * * *)'
-            MonitoringJobDefinition:
-              RoleArn: {Fn::GetAtt: [SageMakerExecution, Arn]}
-              BaselineConfig:
-                ConstraintsResource:
-                  S3Uri: {Fn::Sub: 's3://${ModelData}/ml/${param:monitorTenant, "disabled"}/baselines/${param:monitorBaseline, "disabled"}/constraints.json'}
-                StatisticsResource:
-                  S3Uri: {Fn::Sub: 's3://${ModelData}/ml/${param:monitorTenant, "disabled"}/baselines/${param:monitorBaseline, "disabled"}/statistics.json'}
-              MonitoringAppSpecification:
-                ImageUri: '${param:monitorAnalyzer, "000000000000.dkr.ecr.us-east-1.amazonaws.com/disabled:disabled"}'
-              MonitoringInputs:
-                - BatchTransformInput:
-                    DataCapturedDestinationS3Uri: {Fn::Sub: 's3://${ModelData}/ml/${param:monitorTenant, "disabled"}/capture/${param:monitorModel, "disabled"}'}
-                    DatasetFormat: {Csv: {Header: false}}
-                    LocalPath: /opt/ml/processing/input
-              MonitoringOutputConfig:
-                MonitoringOutputs:
-                  - S3Output:
-                      S3Uri: {Fn::Sub: 's3://${ModelData}/ml/${param:monitorTenant, "disabled"}/monitoring/stack/'}
-                      LocalPath: /opt/ml/processing/output
-                      S3UploadMode: EndOfJob
-              MonitoringResources:
-                ClusterConfig: {InstanceCount: 1, InstanceType: ml.m5.xlarge, VolumeSizeInGB: 20}
-              StoppingCondition: {MaxRuntimeInSeconds: 1800}
     Outputs:
       DashboardBucketName: {Value: {Ref: DashboardBucket}}
       DashboardDistributionId: {Value: {Ref: DashboardDistribution}}

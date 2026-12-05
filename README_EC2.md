@@ -12,8 +12,8 @@ Tu compañero puede hacer todo desde la terminal web de la EC2. Necesita recibir
 
 | Permiso que revisa el administrador | Para qué se usa |
 | --- | --- |
-| CloudFormation y permisos sobre los servicios de `Serverless.yml` | Crear o actualizar el stack y su bucket de despliegue. Los servicios incluyen IAM, Lambda, API Gateway, S3, CloudFront, Cognito, DynamoDB, EventBridge, Step Functions, SQS, Secrets Manager, ECR, SageMaker, Glue y Athena. |
-| `iam:PassRole` acotado a los roles y servicios del proyecto | Asociar los roles a Lambda, Step Functions, EventBridge y SageMaker. Si la cuenta usa un rol dedicado de CloudFormation, configúralo en `provider.iam.deploymentRole`. |
+| CloudFormation y permisos sobre los servicios de `Serverless.yml` | Crear o actualizar el stack y su bucket de despliegue. Los servicios incluyen IAM, Lambda, API Gateway, S3, CloudFront, Cognito, DynamoDB, ECR, SageMaker, Glue y Athena. |
+| `iam:PassRole` acotado a los roles y servicios del proyecto | Asociar los roles a Lambda y SageMaker. Si la cuenta usa un rol dedicado de CloudFormation, configúralo en `provider.iam.deploymentRole`. |
 | Lectura de las salidas de CloudFormation, escritura en el bucket del frontend e invalidaciones de CloudFront | Publicar los archivos compilados y verificar el sitio. |
 | ECR, SageMaker y prefijos privados de S3 para el tenant | Preparar y ejecutar el modelo. Se requieren permisos adicionales para ingestión de Feature Store y consultas en Athena si se hacen en esta sesión. |
 
@@ -183,11 +183,11 @@ printf 'BLB: %s\n' "$DT_URL"
 curl -fLsS "$DT_URL" | grep -i '<title>'
 ```
 
-En el navegador abre `DashboardUrl` y pulsa **Entrar**. Cambia de organización, simula el aforo de una sede y calcula una asignación. Puedes encontrar la misma URL en **CloudFormation → Stacks → tu stack → Outputs → DashboardUrl**. El bucket del sitio es privado y CloudFront accede con Origin Access Control. Usa la URL de CloudFront para la demo.
+En el navegador abre `DashboardUrl` y pulsa **Entrar**. Selecciona un nodo para ver sus métricas y probar el aforo. Regresa al mapa y pulsa **Editar grafo** para probar la edición de sedes y conexiones. Puedes encontrar la misma URL en **CloudFormation → Stacks → tu stack → Outputs → DashboardUrl**. El bucket del sitio es privado y CloudFront accede con Origin Access Control. Usa la URL de CloudFront para la demo.
 
 ## 6. Preparar el modelo en SageMaker
 
-Para publicar solo la demo puedes dejar este paso para cuando esté disponible el ZIP del modelo o la cartera aprobada. Se hace también desde la EC2. Confirma cuotas de SageMaker en **Service Quotas → AWS services → Amazon SageMaker AI** y el acceso del operador a ECR y al bucket de modelos.
+Para publicar solo la demo puedes dejar este paso para cuando estén los cinco archivos de la cartera. Se hace también desde la EC2. Confirma cuotas de SageMaker en **Service Quotas → AWS services → Amazon SageMaker AI** y el acceso del operador a ECR y al bucket de modelos.
 
 1. Si vas a construir la imagen de SageMaker y Docker aún no está instalado, instala el paquete de Ubuntu. Usa Docker con un usuario autorizado. El grupo `docker` concede privilegios administrativos, así que el administrador debe autorizar ese acceso. Tras agregarlo al grupo, vuelve a abrir la terminal y comprueba `docker info`. [Docker en Ubuntu](https://docs.docker.com/engine/install/ubuntu/)
 
@@ -208,9 +208,18 @@ Para publicar solo la demo puedes dejar este paso para cuando esté disponible e
    docker info --format '{{.ServerVersion}}'
    ```
 
-2. En **CloudFormation → Outputs** identifica `DataBucket`, `ModelRepositoryUri` y `SageMakerRoleArn`. El ZIP privado se puede transferir desde el bucket de intercambio existente. Mantén el original y su SHA-256 en la ruta privada de recepción del pipeline. Si el ZIP ya está en la EC2, usa su ruta local.
-3. Ejecuta los comandos de [ML desde EC2](infra/ml/README.md) para publicar la imagen en ECR, preparar el histórico, ajustar hiperparámetros, registrar el modelo candidato, correr Batch Transform y comparar la distribución. Introduce el nombre de stack que imprime `printf '%s\n' "$DT_STACK"` y el tenant del paso 3. La [guía de Feature Store](README.md#consultas-históricas) documenta la ingesta y las consultas a un corte.
-4. Para datos reales, prepara el agregado aprobado y adopta el [panel operativo con Cognito](README.md#panel-operativo-con-cognito). Esa variante requiere un usuario creado por el administrador y MFA. Si quieres mantener disponible también la demo, usa stages distintos. La integración de ticketería real requiere el contrato y las credenciales del proveedor, según la [guía operativa](README.md#pasar-de-simulación-a-la-ticketería-real).
+2. En **CloudFormation → Outputs**, abre `DataBucket` y `MlTenant`. Sube los archivos por **S3 → bucket privado → ml → tenant → input → reto3-v1 → Upload**. Para el tenant `banco-demo`, la carpeta completa es `ml/banco-demo/input/reto3-v1/`. Sube `entrenamiento.csv`, `prueba.csv`, `mapa_lotes_reto3.csv`, `plantilla_envio_reto3.csv` y `diccionario.xlsx` con esos nombres.
+3. Sigue los [comandos del modelo congelado desde EC2](infra/ml/README.md) para construir la imagen de ECR desde este repo, comprobar los insumos, lanzar SageMaker Processing y verificar los resultados. El modelo se ajusta desde los datos.
+4. Tras revisar el informe, publica el resumen en la [variante autenticada](README.md#panel-operativo-con-cognito) si necesitas que el panel muestre resultados reales.
+
+## Redeploy automático desde GitHub
+
+El workflow [BLB](.github/workflows/deploy.yml) valida la compilación y el paquete en cada push a `main`. El despliegue automático necesita que un administrador configure el destino una vez. La validación sigue disponible mientras falta esa configuración.
+
+1. En **IAM → Identity providers**, comprueba que exista el proveedor OIDC `https://token.actions.githubusercontent.com` con audiencia `sts.amazonaws.com` en la **cuenta de destino**.
+2. En **IAM → Roles**, usa un rol para GitHub Actions con los permisos de despliegue de la primera sección. Limita la confianza OIDC con `StringEquals` para `token.actions.githubusercontent.com:aud = sts.amazonaws.com` y `token.actions.githubusercontent.com:sub = repo:Aldebaran2105/DeepThinkers:ref:refs/heads/main`. Usa el claim del repositorio si tu organización personaliza el formato de `sub`. [Configuración OIDC en AWS](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)
+3. En **GitHub → Settings → Secrets and variables → Actions → Variables**, crea `BLB_AWS_ROLE_ARN`, `BLB_AWS_ACCOUNT`, `BLB_AWS_REGION`, `BLB_STAGE` y `BLB_ML_TENANT` con el rol, ID de cuenta, región, stage actual y tenant del stack. Opcionalmente usa `BLB_FRONTEND=authenticated` para publicar el panel operativo. Por defecto se publica la demo.
+4. Ve a **Actions → BLB → Run workflow → main** si ya hiciste push. Espera a que los trabajos `check` y `deploy` finalicen y verifica `DashboardUrl`. Los siguientes pushes a `main` usan esa configuración. La primera carga de datos y la ejecución del modelo se hacen según el paso 6.
 
 ## 7. Actualizar, recuperar y revisar errores
 

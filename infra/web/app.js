@@ -9,18 +9,15 @@ const maxWorkers = 50;
 const maxActiveBranches = 50;
 const idPattern = "[A-Za-z0-9][A-Za-z0-9_\\-]{0,63}";
 const branchForm = byId("branch-form");
-const ticketForm = byId("ticket-form");
 const allocationForm = byId("allocation-form");
 const lookupForm = byId("lookup-form");
 let config;
 let token;
 let sessionTimer;
 let branches = [];
-let ticketingMode;
 let workerChoices = "";
 let branchRequest = 0;
 let allocationPending = false;
-let ticketWatch = 0;
 
 function element(tag, content, className) {
   const node = document.createElement(tag);
@@ -150,17 +147,14 @@ function clearSession() {
   clearTimeout(sessionTimer);
   sessionStorage.removeItem(loginKey);
   branches = [];
-  ticketingMode = undefined;
   workerChoices = "";
   branchRequest += 1;
-  ticketWatch += 1;
   ["branch-list", "portfolio-result", "worker-rows", "worker-head", "allocation-result"].forEach((id) => {
     byId(id).replaceChildren();
   });
-  ["branch-dialog", "ticket-dialog"].forEach((id) => byId(id).close());
+  byId("branch-dialog").close();
   lookupForm.reset();
   branchForm.reset();
-  ticketForm.reset();
   byId("dashboard").hidden = true;
   byId("session").hidden = true;
   byId("organization").textContent = "";
@@ -240,8 +234,9 @@ function renderBranches() {
       meter.setAttribute("aria-label", "Aforo");
       meter.setAttribute("aria-valuetext", occupancyLabel);
       reading.append(element("strong", occupancyLabel), meter);
-      const source = branch.ticket_source === "simulated" ? "Simulación" : "Ticketería";
-      reading.append(element("p", `${source} · ${dateLabel(branch.ticket_observed_at)}`, "stamp"));
+      if (branch.occupancy_observed_at) {
+        reading.append(element("p", dateLabel(branch.occupancy_observed_at), "stamp"));
+      }
     } else {
       reading.append(element("p", `Aforo máximo de ${number.format(branch.capacity)} personas`, "muted"));
     }
@@ -250,7 +245,6 @@ function renderBranches() {
     card.append(element("p", coverage, "staff"));
     const actions = element("div", undefined, "actions");
     actions.append(button("Editar", () => openBranch(branch)));
-    if (ticketingMode === "simulation") actions.append(button("Simular aforo", () => openTicket(branch)));
     card.append(actions);
     list.append(card);
   }
@@ -284,10 +278,9 @@ async function refreshBranches() {
   const list = byId("branch-list");
   list.setAttribute("aria-busy", "true");
   try {
-    const { branches: next, ticketing_mode: nextMode } = await request("/branches");
+    const { branches: next } = await request("/branches");
     if (active === branchRequest && token) {
       branches = next;
-      ticketingMode = nextMode;
       renderBranches();
     }
     return next;
@@ -324,6 +317,8 @@ async function refreshDashboard() {
 function openBranch(branch) {
   branchForm.reset();
   branchForm.dataset.version = branch ? String(branch.version) : "0";
+  branchForm.elements.occupancy.value = branch?.occupancy ?? "";
+  branchForm.dataset.occupancy = branchForm.elements.occupancy.value;
   branchForm.elements.branch_id.disabled = Boolean(branch);
   if (branch) {
     for (const name of ["branch_id", "name", "capacity", "staff_on_duty", "desired_staff"]) {
@@ -350,6 +345,8 @@ async function saveBranch(event) {
       staff_on_duty: fields.staff_on_duty.valueAsNumber,
       desired_staff: fields.desired_staff.valueAsNumber,
       version: Number(branchForm.dataset.version),
+      ...(fields.occupancy.value !== "" && fields.occupancy.value !== branchForm.dataset.occupancy
+        ? { occupancy: fields.occupancy.valueAsNumber } : {}),
     });
     byId("branch-dialog").close();
     message("dashboard-message", "Sede guardada.");
@@ -362,55 +359,6 @@ async function saveBranch(event) {
     message("branch-message", error.message, true);
   } finally {
     branchForm.setAttribute("aria-busy", "false");
-    submit.disabled = false;
-  }
-}
-
-function openTicket(branch) {
-  ticketForm.reset();
-  ticketForm.dataset.branch = branch.branch_id;
-  byId("ticket-branch").textContent = `${branch.name} · ${branch.branch_id}`;
-  message("ticket-message");
-  byId("ticket-dialog").showModal();
-}
-
-async function trackTicket(branchId, eventId) {
-  const active = ++ticketWatch;
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    await new Promise((resolve) => setTimeout(resolve, 1600));
-    if (active !== ticketWatch || !token) return;
-    try {
-      const next = await refreshBranches();
-      if (active === ticketWatch && next.some((branch) => branch.branch_id === branchId && branch.ticket_event_id === eventId)) {
-        message("dashboard-message", "Lectura de ticketería aplicada.");
-        return;
-      }
-    } catch {
-      if (!token) return;
-    }
-  }
-  if (active === ticketWatch) message("dashboard-message", "Lectura aceptada y pendiente de confirmación. Usa Actualizar para comprobar el aforo.");
-}
-
-async function sendTicket(event) {
-  event.preventDefault();
-  const submit = ticketForm.querySelector("button[type=submit]");
-  const branchId = ticketForm.dataset.branch;
-  ticketForm.setAttribute("aria-busy", "true");
-  submit.disabled = true;
-  message("ticket-message", "Enviando lectura…");
-  try {
-    const result = await request("/ticketing/simulate", "POST", {
-      branch_id: branchId,
-      occupancy: ticketForm.elements.occupancy.valueAsNumber,
-    });
-    byId("ticket-dialog").close();
-    message("dashboard-message", "Lectura aceptada. Esperando confirmación de la ticketería…");
-    void trackTicket(branchId, result.event_id);
-  } catch (error) {
-    message("ticket-message", error.message, true);
-  } finally {
-    ticketForm.setAttribute("aria-busy", "false");
     submit.disabled = false;
   }
 }
@@ -612,7 +560,6 @@ async function start() {
   byId("new-branch").addEventListener("click", () => openBranch());
   byId("add-worker").addEventListener("click", addWorker);
   branchForm.addEventListener("submit", saveBranch);
-  ticketForm.addEventListener("submit", sendTicket);
   allocationForm.addEventListener("submit", runAllocation);
   lookupForm.addEventListener("submit", lookupAllocation);
   for (const close of document.querySelectorAll(".close-dialog")) {

@@ -131,10 +131,6 @@ def main():
     parser.add_argument("--account")
     parser.add_argument("--ml-tenant", default="banco-demo")
     parser.add_argument("--frontend", choices=("demo", "authenticated"), default="demo")
-    parser.add_argument("--monitor-analyzer")
-    parser.add_argument("--monitor-tenant")
-    parser.add_argument("--monitor-baseline")
-    parser.add_argument("--monitor-model")
     args = parser.parse_args()
     if not re.fullmatch(r"[a-z][a-z0-9]{0,14}", args.stage):
         parser.error("--stage requiere 1 a 15 letras minúsculas y números, comenzando con letra.")
@@ -143,17 +139,6 @@ def main():
         parser.error("--ml-tenant requiere 1 a 20 letras minúsculas, números o guiones internos.")
     if not args.region:
         parser.error("Indica --region o configura AWS_REGION.")
-    monitor = {
-        "monitorAnalyzer": args.monitor_analyzer, "monitorTenant": args.monitor_tenant,
-        "monitorBaseline": args.monitor_baseline, "monitorModel": args.monitor_model,
-    }
-    if any(monitor.values()) and not all(monitor.values()):
-        parser.error("El monitor nativo requiere los cuatro argumentos --monitor-*.")
-    if args.monitor_tenant and args.monitor_tenant != args.ml_tenant:
-        parser.error("--monitor-tenant debe coincidir con --ml-tenant.")
-    for name in ("monitorTenant", "monitorBaseline", "monitorModel"):
-        if monitor[name] and not re.fullmatch(tenant_pattern, monitor[name]):
-            parser.error("El tenant, la línea base y el modelo deben ser identificadores de SageMaker.")
     environment = os.environ.copy()
     environment.update(AWS_REGION=args.region, AWS_DEFAULT_REGION=args.region, SLS_TELEMETRY_DISABLED="1")
     if args.profile:
@@ -178,9 +163,6 @@ def main():
             "--stage", args.stage, "--region", args.region, "--package", directory,
             f"--param=mlTenant={args.ml_tenant}",
         ]
-        command.extend(f"--param={key}={value}" for key, value in monitor.items() if value)
-        if all(monitor.values()):
-            command.append("--param=monitorMode=enabled")
         if args.action == "deploy":
             run([*command[:3], "package", *command[4:]], environment)
         run(command, environment)

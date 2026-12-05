@@ -4,10 +4,9 @@ import json
 import logging
 import os
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from decimal import Decimal
 from functools import lru_cache
-from time import monotonic
 from uuid import uuid4
 
 import boto3
@@ -18,8 +17,6 @@ from infra.operations.allocation import allocate
 
 IDENTIFIER = re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]{0,63}')
 ALLOCATION_ID = re.compile(r'[0-9a-f]{32}')
-SOURCES = {'simulation': 'deepthinkers.ticketing.simulation', 'external': 'deepthinkers.ticketing.external'}
-DETAIL_TYPE = 'OccupancyObserved'
 LOGGER = logging.getLogger(__name__)
 
 
@@ -29,21 +26,9 @@ class ApiError(ValueError):
         self.status = status
 
 
-@lru_cache(maxsize=3)
+@lru_cache(maxsize=1)
 def aws(service):
     return boto3.client(service)
-
-
-@lru_cache(maxsize=2)
-def ticket_mode(time_window):
-    secret = aws('secretsmanager').get_secret_value(SecretId=os.environ['TICKETING_CONFIG_ARN'])
-    try:
-        mode = json.loads(secret['SecretString'])['mode']
-        if mode not in SOURCES:
-            raise ValueError
-    except (KeyError, TypeError, ValueError):
-        raise RuntimeError('Invalid ticketing configuration') from None
-    return mode
 
 
 def tenant_table(tenant_id):
@@ -115,8 +100,8 @@ def branch_view(item):
         'capacity': capacity, 'occupancy': occupancy,
         'full': None if occupancy is None else occupancy >= capacity,
         'staff_on_duty': on_duty, 'desired_staff': desired, 'staff_needed': max(desired - on_duty, 0),
-        'version': int(item['version']), 'ticket_source': item.get('ticket_source'),
-        'ticket_observed_at': item.get('ticket_observed_at'), 'ticket_event_id': item.get('ticket_event_id'),
+        'version': int(item['version']),
+        'occupancy_observed_at': item.get('occupancy_observed_at') or item.get('ticket_observed_at'),
     }
 
 
@@ -138,7 +123,7 @@ def list_branches(table, tenant_id):
 def put_branch(table, tenant_id, branch_id, body):
     if not identifier(branch_id):
         raise ApiError(400, 'Identificador de sede inválido.')
-    allowed_fields(body, {'name', 'capacity', 'staff_on_duty', 'desired_staff', 'version'})
+    allowed_fields(body, {'name', 'capacity', 'staff_on_duty', 'desired_staff', 'version', 'occupancy'})
     name = body.get('name')
     if not isinstance(name, str) or not 1 <= len(name.strip()) <= 100 or not name.isprintable():
         raise ApiError(400, 'El nombre debe tener de 1 a 100 caracteres imprimibles.')
@@ -147,6 +132,13 @@ def put_branch(table, tenant_id, branch_id, body):
         ':on_duty': whole_number(body, 'staff_on_duty', 0, 10000),
         ':desired': whole_number(body, 'desired_staff', 0, 10000), ':one': 1,
     }
+    assignments = ['#name = :name', '#capacity = :capacity', 'staff_on_duty = :on_duty', 'desired_staff = :desired']
+    if 'occupancy' in body:
+        if 'version' not in body:
+            raise ApiError(400, 'La versión de la sede es obligatoria para registrar el aforo.')
+        values[':occupancy'] = whole_number(body, 'occupancy', 0, 100000)
+        values[':observed'] = iso(datetime.now(timezone.utc))
+        assignments.extend(('occupancy = :occupancy', 'occupancy_observed_at = :observed'))
     conditions = {}
     if 'version' in body:
         version = whole_number(body, 'version', 0, 2147483647)
@@ -158,8 +150,7 @@ def put_branch(table, tenant_id, branch_id, body):
     try:
         updated = table.update_item(
             Key=key(tenant_id, f'BRANCH#{branch_id}'),
-            UpdateExpression='SET #name = :name, #capacity = :capacity, staff_on_duty = :on_duty, '
-                             'desired_staff = :desired ADD #version :one',
+            UpdateExpression=f'SET {", ".join(assignments)} ADD #version :one',
             ExpressionAttributeNames={'#name': 'name', '#capacity': 'capacity', '#version': 'version'},
             ExpressionAttributeValues=values, ReturnValues='ALL_NEW', **conditions,
         )
@@ -168,32 +159,6 @@ def put_branch(table, tenant_id, branch_id, body):
             raise
         raise ApiError(409, 'La sede cambió. Actualiza la página e intenta de nuevo.') from None
     return branch_view(updated['Attributes'])
-
-
-def simulate_ticket(table, tenant_id, body):
-    allowed_fields(body, {'branch_id', 'occupancy'})
-    if ticket_mode(int(monotonic() // 60)) != 'simulation':
-        raise ApiError(409, 'La fuente de turnos configurada es externa.')
-    branch_id = body.get('branch_id')
-    if not identifier(branch_id):
-        raise ApiError(400, 'Identificador de sede inválido.')
-    occupancy = whole_number(body, 'occupancy', 0, 100000)
-    record = table.get_item(Key=key(tenant_id, f'BRANCH#{branch_id}'), ConsistentRead=True)
-    if 'Item' not in record:
-        raise ApiError(404, 'Sede no encontrada.')
-
-    event_id = uuid4().hex
-    observation = {
-        'tenant_id': tenant_id, 'branch_id': branch_id, 'occupancy': occupancy,
-        'observed_at': iso(datetime.now(timezone.utc)), 'event_id': event_id,
-    }
-    result = aws('events').put_events(Entries=[{
-        'EventBusName': os.environ['TICKETING_BUS'], 'Source': SOURCES['simulation'],
-        'DetailType': DETAIL_TYPE, 'Detail': json.dumps(observation),
-    }])
-    if result['FailedEntryCount']:
-        raise ApiError(503, 'La observación de turnos no pudo enviarse. Intenta de nuevo.')
-    return {'event_id': event_id, 'status': 'accepted'}
 
 
 def read_workers(body, known_branches):
@@ -274,13 +239,9 @@ def api(event, context):
     try:
         table = tenant_table(tenant_id)
         if route == 'GET /branches':
-            return json_response(200, {
-                'branches': list_branches(table, tenant_id), 'ticketing_mode': ticket_mode(int(monotonic() // 60)),
-            })
+            return json_response(200, {'branches': list_branches(table, tenant_id)})
         if route == 'PUT /branches/{branch_id}':
             return json_response(200, {'branch': put_branch(table, tenant_id, params.get('branch_id'), read_json(event))})
-        if route == 'POST /ticketing/simulate':
-            return json_response(202, simulate_ticket(table, tenant_id, read_json(event)))
         if route == 'POST /allocations':
             return json_response(201, create_allocation(table, tenant_id, read_json(event)))
         if route == 'GET /allocations/{allocation_id}':
@@ -293,44 +254,3 @@ def api(event, context):
     except (BotoCoreError, ClientError, RuntimeError):
         LOGGER.error('Operational dependency failed')
         return json_response(503, {'error': 'Servicio temporalmente no disponible.'})
-
-
-def apply_ticket(event, context):
-    mode = ticket_mode(int(monotonic() // 60))
-    if event.get('source') != SOURCES[mode] or event.get('detail-type') != DETAIL_TYPE:
-        return {'status': 'ignored_source'}
-    detail = event.get('detail')
-    if not isinstance(detail, dict):
-        raise RuntimeError('Invalid ticket observation')
-    tenant_id, branch_id, event_id = (detail.get(field) for field in ('tenant_id', 'branch_id', 'event_id'))
-    if not all(identifier(value) for value in (tenant_id, branch_id, event_id)):
-        raise RuntimeError('Invalid ticket observation')
-    try:
-        timestamp = datetime.fromisoformat(detail['observed_at'])
-        occupancy = whole_number(detail, 'occupancy', 0, 100000)
-        if timestamp.utcoffset() is None or timestamp > datetime.now(timezone.utc) + timedelta(minutes=5):
-            raise ValueError
-    except (KeyError, TypeError, ValueError, OverflowError):
-        raise RuntimeError('Invalid ticket observation') from None
-    observed_at = iso(timestamp)
-    order = f'{observed_at}#{event_id}'
-    table = tenant_table(tenant_id)
-    branch_key = key(tenant_id, f'BRANCH#{branch_id}')
-    try:
-        table.update_item(
-            Key=branch_key,
-            UpdateExpression='SET occupancy = :occupancy, ticket_source = :mode, ticket_observed_at = :observed, '
-                             'ticket_event_id = :event_id, ticket_order = :order',
-            ConditionExpression='attribute_exists(PK) AND (attribute_not_exists(ticket_order) OR ticket_order < :order)',
-            ExpressionAttributeValues={
-                ':occupancy': occupancy, ':mode': 'simulated' if mode == 'simulation' else mode,
-                ':observed': observed_at, ':event_id': event_id, ':order': order,
-            },
-        )
-    except ClientError as error:
-        if error.response['Error']['Code'] != 'ConditionalCheckFailedException':
-            raise RuntimeError('Ticket observation storage failed') from None
-        if 'Item' not in table.get_item(Key=branch_key, ConsistentRead=True):
-            raise RuntimeError('Ticket branch not registered') from None
-        return {'status': 'ignored_duplicate_or_old'}
-    return {'status': 'recorded'}

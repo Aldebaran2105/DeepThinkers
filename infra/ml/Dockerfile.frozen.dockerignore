@@ -1,0 +1,14 @@
+**
+!infra/
+!infra/ml/
+!infra/ml/Dockerfile.frozen
+!infra/ml/Dockerfile.frozen.dockerignore
+!infra/ml/frozen_runtime.py
+!infra/ml/requirements-frozen.txt
+!src/
+!src/tadq/
+!src/tadq/**
+!configs/
+!configs/**
+**/__pycache__/
+**/*.pyc

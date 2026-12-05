@@ -8,29 +8,14 @@ export type Branch = {
   target: number;
 };
 
-export const organizations = [
-  { id: 'ande', name: 'Banco Ande', initials: 'BA', active: 68000 },
-  { id: 'pacifico', name: 'Caja Horizonte', initials: 'CH', active: 42600 },
-] as const;
-
-export type OrganizationId = typeof organizations[number]['id'];
-
-export const initialBranches: Record<OrganizationId, Branch[]> = {
-  ande: [
-    { id: 'mi', name: 'Miraflores', district: 'Lima Centro', occupancy: 76, capacity: 80, staff: 7, target: 10 },
-    { id: 'si', name: 'San Isidro', district: 'Lima Centro', occupancy: 63, capacity: 90, staff: 11, target: 10 },
-    { id: 'su', name: 'Surco', district: 'Lima Sur', occupancy: 51, capacity: 60, staff: 6, target: 8 },
-    { id: 'ln', name: 'Los Olivos', district: 'Lima Norte', occupancy: 82, capacity: 80, staff: 6, target: 8 },
-    { id: 'lm', name: 'La Molina', district: 'Lima Este', occupancy: 37, capacity: 60, staff: 8, target: 7 },
-    { id: 'pb', name: 'Pueblo Libre', district: 'Lima Centro', occupancy: 46, capacity: 60, staff: 7, target: 7 },
-  ],
-  pacifico: [
-    { id: 'tr', name: 'Trujillo Centro', district: 'La Libertad', occupancy: 68, capacity: 75, staff: 7, target: 9 },
-    { id: 'ch', name: 'Chiclayo Centro', district: 'Lambayeque', occupancy: 42, capacity: 65, staff: 9, target: 8 },
-    { id: 'pi', name: 'Piura Centro', district: 'Piura', occupancy: 76, capacity: 70, staff: 6, target: 9 },
-    { id: 'ta', name: 'Talara', district: 'Piura', occupancy: 28, capacity: 45, staff: 6, target: 6 },
-  ],
-};
+export const initialBranches: Branch[] = [
+  { id: 'mi', name: 'Miraflores', district: 'Lima Centro', occupancy: 76, capacity: 80, staff: 7, target: 10 },
+  { id: 'si', name: 'San Isidro', district: 'Lima Centro', occupancy: 63, capacity: 90, staff: 11, target: 10 },
+  { id: 'su', name: 'Surco', district: 'Lima Sur', occupancy: 51, capacity: 60, staff: 6, target: 8 },
+  { id: 'ln', name: 'Los Olivos', district: 'Lima Norte', occupancy: 82, capacity: 80, staff: 6, target: 8 },
+  { id: 'lm', name: 'La Molina', district: 'Lima Este', occupancy: 37, capacity: 60, staff: 8, target: 7 },
+  { id: 'pb', name: 'Pueblo Libre', district: 'Lima Centro', occupancy: 46, capacity: 60, staff: 7, target: 7 },
+];
 
 const weeks = ['3 nov', '10 nov', '17 nov', '24 nov', '1 dic', '8 dic', '15 dic', '22 dic'];
 const baseDemand = [1365, 1410, 1590, 1510, 1785, 1680, 1970, 2130];
@@ -42,12 +27,11 @@ export type Period = keyof typeof periods;
 export const count = (value: number) => new Intl.NumberFormat('es-PE').format(value);
 export const occupancyRate = (branch: Branch) => Math.round(branch.occupancy / branch.capacity * 1000) / 10;
 
-export function demandSeries(organization: OrganizationId, period: Period) {
-  const factor = organization === 'ande' ? 1 : 0.66;
+export function demandSeries(period: Period) {
   return weeks.map((label, index) => ({
     label,
-    expected: Math.round(baseDemand[index] * factor),
-    previous: Math.round(previousDemand[index] * factor),
+    expected: baseDemand[index],
+    previous: previousDemand[index],
   })).slice(-periods[period]);
 }
 
