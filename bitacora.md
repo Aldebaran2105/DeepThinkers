@@ -1,6 +1,8 @@
 # Bitácora DeepThinkers
 
 ## Dashboard BLB sin datos ficticios en el frontend · 2026-12-05
+Ampliación solicitada: delegar el semáforo de sedes y las alertas accionables del grafo, utilizando únicamente señales actuales y de escenario de la API. Base `651b3e4` en `main`.
+Semáforo entregado: verde balanceado según estado disponible, rojo atención actual, ámbar brecha histórica proyectada y gris sin datos operativos. La lista indica causa y acción y enlaza al detalle. Build y 13 casos de señales validados; sin cambios de backend.
 Solicitud autorizada: ampliar operaciones del frontend exclusivamente contra la API desplegada, retirar el catálogo y cálculos demo locales, validar y publicar en `main`. Inicio en `c55021b`; se conserva `api-MVP/NUL` fuera de Git.
 Resultado: tablero por sede con barras de aforo/atención y series por periodo, buscador, ranking SageMaker, estado de sincronización, recomendaciones y simulación comercial desde API. Se retiró `demo.ts`; la procedencia simulada del backend sigue etiquetada. Build y smoke de navegador con respuestas controladas pasaron (navegación, sobreaforo, series y simulación); ocho rutas verificadas en OpenAPI público y preflight comercial 200. No fue necesario cambiar el backend.
 

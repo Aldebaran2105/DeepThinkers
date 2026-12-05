@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import type { Branch, BranchOperation, BranchStatus, NetworkData, Summary } from './api';
 import { BranchHistory, Operations, type Access } from './Operations';
 import { BranchDashboard } from './BranchDashboard';
+import { branchSignals, signalLabels } from './branchSignals';
 
 export type BranchView = Branch & {
   reading: BranchStatus | null; statusFailed: boolean;
@@ -25,6 +26,8 @@ export function branchState(branch: BranchView) {
 }
 
 export const isSimulatedBranch = (branch: BranchView) => branch.source === 'simulated' || isSynthetic(branch.reading?.source);
+export const hasSimulatedSignals = (branch: BranchView) => isSimulatedBranch(branch) ||
+  [branch.operation?.kalman_source, branch.operation?.queue_source, branch.operation?.advisor_source].some(source => isSynthetic(source ?? undefined));
 
 function Card({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return <section className="panel"><div className="panel-heading"><div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div></div>{children}</section>;
@@ -64,6 +67,7 @@ export function ViewSidebar({ back, label = 'Volver al mapa' }: { back: () => vo
 
 export function BranchDetails({ branch, back, fromSummary, access }: { branch: BranchView; back: () => void; fromSummary: boolean; access: Access }) {
   const { reading } = branch;
+  const { current, alert, projection } = branchSignals(branch);
   const simulated = isSimulatedBranch(branch);
   const source = simulated ? 'Datos simulados' : reading?.source === 'unavailable' ? undefined : provenance(reading?.source);
   return <><ViewSidebar back={back} label={fromSummary ? 'Volver al resumen' : undefined} /><main className="branch-details">
@@ -72,6 +76,19 @@ export function BranchDetails({ branch, back, fromSummary, access }: { branch: B
       {reading?.updated_at && <p>Estado actualizado: {at(reading.updated_at)}</p>}
       {branch.statusFailed && <p role="alert">No se pudo consultar el estado de esta sede. Usa Actualizar en el mapa para reintentar.</p>}
     </header>
+    <Card title="Semáforo de la sede">
+      <div className="detail-signals">
+        <div className={`signal-${current}`}>
+          <strong>{signalLabels[current]}</strong>
+          {alert ? <><p>{alert.reasons.join(' ')}</p><p><b>Qué hacer:</b> {alert.action}</p></>
+            : <p>{current === 'balanced' ? 'La API reporta disponibilidad y las señales recibidas no activan alertas.' : 'No hay datos suficientes para confirmar el estado operativo.'}</p>}
+          {hasSimulatedSignals(branch) && <small>Incluye datos simulados</small>}
+        </div>
+        {projection && <div className="signal-projection"><strong>{signalLabels.projection}</strong>
+          <p>{projection.reason}</p><p><b>Qué hacer:</b> {projection.action}</p>
+        </div>}
+      </div>
+    </Card>
     <BranchDashboard branch={branch} />
     <BranchHistory branchId={branch.id} access={access} />
   </main></>;

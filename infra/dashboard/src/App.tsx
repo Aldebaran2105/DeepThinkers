@@ -1,13 +1,14 @@
-import { Activity, BarChart3, Building2, ChevronDown, Network, RefreshCw, UsersRound } from 'lucide-react';
+import { Activity, BarChart3, Bell, Building2, ChevronDown, Network, RefreshCw, UsersRound } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Background, BaseEdge, Controls, Handle, Position, ReactFlow, useInternalNode, useNodesState, type Edge, type EdgeProps, type Node, type NodeProps } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, type Simulation, type SimulationLinkDatum, type SimulationNodeDatum } from 'd3-force';
 import { ApiError, errorMessage, loadNetwork, login, type NetworkData } from './api';
 import type { Access } from './Operations';
-import { BranchDetails, NetworkSummary, branchState, count, isSimulatedBranch, isSynthetic, occupancyRate, type BranchView } from './NetworkViews';
+import { BranchDetails, NetworkSummary, count, hasSimulatedSignals, isSynthetic, occupancyRate, type BranchView } from './NetworkViews';
+import { branchSignals, signalLabels } from './branchSignals';
 
-type BranchNode = Node<{ branch: BranchView }, 'branch'>;
+type BranchNode = Node<{ branch: BranchView; signals: ReturnType<typeof branchSignals> }, 'branch'>;
 type Body = SimulationNodeDatum & { id: string; anchor: BranchNode['position'] };
 type Link = SimulationLinkDatum<Body>;
 const nodeDiameter = 134;
@@ -15,14 +16,13 @@ const positions = [{ x: 360, y: 235 }, { x: 100, y: 100 }, { x: 625, y: 83 },
   { x: 681, y: 345 }, { x: 397, y: 483 }, { x: 91, y: 390 },
   { x: -94, y: 236 }, { x: 363, y: -32 }, { x: 865, y: 205 }, { x: 628, y: 549 }];
 
-function BranchCircle({ data: { branch } }: NodeProps<BranchNode>) {
+function BranchCircle({ data: { branch, signals } }: NodeProps<BranchNode>) {
   const rate = occupancyRate(branch);
-  const { type, label } = branchState(branch);
-  return <div className={`branch-circle ${type}`}>
+  return <div className={`branch-circle signal-${signals.marker}`}>
     <Handle type="target" position={Position.Left} isConnectable={false} />
     <Building2 size={21} aria-hidden="true" /><strong>{branch.name}</strong>
     <span>{rate == null ? 'Sin aforo' : `${count(rate)}% de aforo`}</span>
-    <span className="node-status">{label}{isSimulatedBranch(branch) && <><br />Simulada</>}</span>
+    <span className="node-status">{signalLabels[signals.marker]}{hasSimulatedSignals(branch) && <><br />Datos simulados</>}</span>
     {branch.credit && <span title={`Proyección histórica ${branch.credit.prediction_month}`}>{count(branch.credit.total_estimado)} créditos est.</span>}
     <Handle type="source" position={Position.Right} isConnectable={false} />
   </div>;
@@ -63,7 +63,10 @@ function buildMap(data: NetworkData) {
       reading: null, statusFailed: false, credit: node.data.credit_prediction, operation: node.data };
     const position = apiLayout ? node.position : data.graph.nodes.length <= positions.length ? positions[index]
       : { x: index % columns * 205, y: Math.floor(index / columns) * 195 };
-    return { id: node.id, type: 'branch', position, data: { branch }, ariaLabel: `Sede ${branch.name}` };
+    const signals = branchSignals(branch);
+    return { id: node.id, type: 'branch', position, data: { branch, signals },
+      ariaLabel: `${branch.name}: ${signalLabels[signals.marker]}${hasSimulatedSignals(branch) ? ', incluye datos simulados' : ''}. Ver detalle`,
+    };
   });
   const nodeIds = new Set(nodes.map(node => node.id));
   const links = data.graph.edges.filter(edge => nodeIds.has(edge.source) && nodeIds.has(edge.target));
@@ -79,6 +82,35 @@ function buildMap(data: NetworkData) {
     syntheticLinks: links.some(edge => edge.data.simulated || edge.data.synthetic) };
 }
 
+function GraphAlerts({ nodes, inactive, openBranch }: {
+  nodes: BranchNode[]; inactive: boolean; openBranch: (branch: BranchView, trigger: HTMLElement) => void;
+}) {
+  const entries = nodes.map(node => node.data);
+  const alerts = entries.flatMap(({ branch, signals }) => signals.alert ? [{ branch, ...signals.alert }] : []);
+  const projections = entries.flatMap(({ branch, signals }) => signals.projection ? [{ branch, ...signals.projection }] : []);
+  return <details className="graph-alerts" inert={inactive}>
+    <summary><Bell size={17} aria-hidden="true" /> Alertas ({alerts.length}) · Proyecciones ({projections.length})</summary>
+    <div className="graph-alerts-body">
+      <h2>Alertas operativas</h2>
+      {!alerts.length ? <p>No se detectan alertas en los datos recibidos.</p> : <ul>
+        {alerts.map(({ branch, reasons, action }) => <li className="signal-attention" key={branch.id}>
+          <button type="button" className="text-btn" aria-label={`Ver detalle de ${branch.name}: ${signalLabels.attention}`}
+            onClick={event => openBranch(branch, event.currentTarget)}>{branch.name}</button>
+          {hasSimulatedSignals(branch) && <small>Incluye datos simulados</small>}
+          <p>{reasons.join(' ')}</p><p><strong>Qué hacer:</strong> {action}</p>
+        </li>)}
+      </ul>}
+      {projections.length > 0 && <><h2>Brechas proyectadas</h2><ul>
+        {projections.map(({ branch, reason, action }) => <li className="signal-projection" key={branch.id}>
+          <button type="button" className="text-btn" aria-label={`Ver detalle de ${branch.name}: ${signalLabels.projection}`}
+            onClick={event => openBranch(branch, event.currentTarget)}>{branch.name}</button>
+          <p>{reason}</p><p><strong>Qué hacer:</strong> {action}</p>
+        </li>)}
+      </ul></>}
+    </div>
+  </details>;
+}
+
 function NetworkMap({ data, reload, access }: { data: NetworkData; reload: () => void; access: Access }) {
   const [map] = useState(() => buildMap(data));
   const [nodes, setNodes, onNodesChange] = useNodesState(map.nodes);
@@ -91,7 +123,7 @@ function NetworkMap({ data, reload, access }: { data: NetworkData; reload: () =>
   const physics = useRef<Simulation<Body, Link> | null>(null);
   const dragged = useRef<string | null>(null);
   const failed = map.branches.filter(branch => branch.statusFailed).length;
-  const simulated = isSynthetic(data.graph.source) || nodes.some(node => isSimulatedBranch(node.data.branch)) || map.syntheticLinks;
+  const simulated = isSynthetic(data.graph.source) || map.nodes.some(node => hasSimulatedSignals(node.data.branch)) || map.syntheticLinks;
   const open = summary || selected !== null;
   useEffect(() => () => { physics.current?.stop(); }, []);
   useEffect(() => { if (open) detail.current?.querySelector('h1')?.focus(); }, [open, selected]);
@@ -163,7 +195,13 @@ function NetworkMap({ data, reload, access }: { data: NetworkData; reload: () =>
       {map.proposals > 0 && <p>{map.proposals} propuestas simuladas, no ejecutadas (líneas moradas)</p>}
       {!nodes.length && <p>No hay sedes en el mapa. Consulta el directorio en Resumen.</p>}
       {failed > 0 && <p role="status">No se pudo consultar el estado de {failed} {failed === 1 ? 'sede' : 'sedes'}.</p>}
+      <ul className="graph-signal-legend" aria-label="Leyenda del semáforo de sedes">
+        {Object.entries(signalLabels).map(([key, label]) => <li key={key} className={`signal-${key}`}>
+          <i aria-hidden="true" />{label}{key === 'projection' && ' (histórica)'}
+        </li>)}
+      </ul>
     </div>
+    <GraphAlerts nodes={map.nodes} inactive={open} openBranch={openBranch} />
     <div className="graph-tools" inert={open}>
       <button type="button" className="secondary" onClick={reload}><RefreshCw size={16} /> Actualizar</button>
       <button type="button" ref={summaryButton} className="primary" onClick={() => showSummary(true)}><BarChart3 size={16} /> Resumen</button>
